@@ -10,13 +10,17 @@ import 'package:planora/core/format/formatters.dart';
 import 'package:planora/core/theme/app_theme.dart';
 import 'package:planora/core/theme/chart_tokens.dart';
 import 'package:planora/core/theme/planora_colors.dart';
+import 'package:planora/core/theme/planora_tokens.dart';
 import 'package:planora/data/db/app_database.dart';
 import 'package:planora/data/repositories/portfolio_repository.dart';
 import 'package:planora/data/repositories/stock_repository.dart';
+import 'package:planora/features/home/home_screen.dart'
+    show kPlanoraProjectionAssumptionText;
 import 'package:planora/features/portfolios/contribution_sheet.dart';
 import 'package:planora/features/portfolios/stock_transaction_sheets.dart';
 import 'package:planora/features/shared/planora_providers.dart';
 import 'package:planora/widgets/planora_charts.dart';
+import 'package:planora/widgets/planora_design_system.dart';
 import 'package:planora/widgets/planora_widgets.dart';
 import 'package:planora/widgets/rebalance_dialog.dart';
 import 'package:planora/widgets/rupiah_text_field.dart';
@@ -533,22 +537,22 @@ class _PortfolioDetailScreenState extends ConsumerState<PortfolioDetailScreen> {
                         children: [
                           Text(
                             liveEst.isAchieved
-                                ? 'Target sudah tercapai'
+                                ? 'Simulasi: target sudah tercapai'
                                 : liveEst.isUnreachable
-                                    ? 'Tidak tercapai dengan setoran saat ini'
-                                    : 'Estimasi tercapai: ${AppFormatters.shortMonthYear(liveEst.estimatedDate!)}',
+                                    ? 'Simulasi: tidak tercapai dengan setoran saat ini'
+                                    : 'Simulasi tercapai: ${AppFormatters.shortMonthYear(liveEst.estimatedDate!)}',
                             style: AppTheme.manrope(
                               size: 13.5,
                               weight: FontWeight.w800,
-                              color: PlanoraColors.primary,
+                              color: context.planoraColors.primary,
                             ),
                           ),
                           const SizedBox(height: 2),
                           Text(
-                            'Ilustrasi berdasarkan asumsi return $parsedReturn%/tahun, bukan janji hasil investasi.',
+                            'Simulasi berdasarkan asumsi return $parsedReturn%/tahun, bukan janji hasil investasi.',
                             style: AppTheme.manrope(
                               size: 11,
-                              color: PlanoraColors.inkMuted,
+                              color: context.planoraColors.inkMuted,
                             ),
                           ),
                         ],
@@ -697,21 +701,11 @@ class _PortfolioDetailScreenState extends ConsumerState<PortfolioDetailScreen> {
       tenorMonths: _tenorMonths,
       annualInterestPct: _illustrativeRatePct,
     );
-
-    final returnLabel = p.annualReturnPct == p.annualReturnPct.roundToDouble()
-        ? '${p.annualReturnPct.round()}%'
-        : '${p.annualReturnPct.toStringAsFixed(1).replaceAll('.', ',')}%';
-
-    String estText;
-    if (snap.estimatedDate?.isAchieved ?? false) {
-      estText = 'Tercapai';
-    } else if (snap.estimatedDate?.estimatedDate != null) {
-      estText = AppFormatters.shortMonthYear(snap.estimatedDate!.estimatedDate!);
-    } else if (snap.targetDate != null) {
-      estText = AppFormatters.shortMonthYear(snap.targetDate!);
-    } else {
-      estText = 'Fleksibel';
-    }
+    final tokens = context.planoraColors;
+    final primaryMonthsEstimate =
+        (snap.projectionV22.averageRate3m > 0 && snap.remaining > 0)
+            ? (snap.remaining / snap.projectionV22.averageRate3m).ceil()
+            : null;
 
     return Scaffold(
       body: SafeArea(
@@ -858,8 +852,11 @@ class _PortfolioDetailScreenState extends ConsumerState<PortfolioDetailScreen> {
                     const SizedBox(height: 7),
                     PlanoraProgressBar(
                       value: snap.progressPct / 100.0,
-                      color: color,
-                      height: 9,
+                      status: snap.projectionV22.status ==
+                              PortfolioTrackStatusV22.offTrack
+                          ? PlanoraProgressStatus.danger
+                          : PlanoraProgressStatus.normal,
+                      height: 8,
                     ),
                   ],
 
@@ -887,17 +884,9 @@ class _PortfolioDetailScreenState extends ConsumerState<PortfolioDetailScreen> {
                           const Divider(),
                         ],
                         PlanoraKeyValueRow(
-                          label: 'Setoran saat ini',
+                          label: 'Setoran bulanan (Plan)',
                           value: '${AppFormatters.rupiah(p.monthlyPlan)}/bln',
                         ),
-                        if (snap.hasTarget) ...[
-                          const Divider(),
-                          PlanoraKeyValueRow(
-                            label: 'Estimasi tercapai (return $returnLabel)',
-                            value: estText,
-                            valueColor: cs.primary,
-                          ),
-                        ],
                       ],
                     ),
                   ),
@@ -1211,35 +1200,58 @@ class _PortfolioDetailScreenState extends ConsumerState<PortfolioDetailScreen> {
 
                   if (snap.hasTarget) ...[
                     PlanoraCard(
+                      key: const Key('portfolio_detail_projection_card'),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Proyeksi Capaian (Laju 3 Bulan Terakhir)',
-                            style: AppTheme.manrope(
-                              size: 13.5,
-                              weight: FontWeight.w800,
-                              color: cs.onSurface,
+                            'Estimasi Pencapaian',
+                            style: PlanoraTypography.cardTitle(
+                              color: tokens.inkPrimary,
                             ),
                           ),
-                          const SizedBox(height: 8),
+                          const SizedBox(height: 6),
+                          Text(
+                            snap.projectionV22.status ==
+                                    PortfolioTrackStatusV22.achieved
+                                ? 'Target portofolio sudah tercapai.'
+                                : primaryMonthsEstimate != null
+                                    ? 'Target diperkirakan tercapai dalam $primaryMonthsEstimate bulan.'
+                                    : (snap.projectionV22.rateEmptyMessage ??
+                                        'Catat setoran rutin agar Planora dapat memperkirakan waktu pencapaian.'),
+                            style: PlanoraTypography.cardTitle(
+                              color: tokens.primary,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            kPlanoraProjectionAssumptionText,
+                            key: const Key(
+                              'portfolio_detail_projection_assumption',
+                            ),
+                            style: PlanoraTypography.caption(
+                              color: tokens.inkMuted,
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          const Divider(),
                           PlanoraKeyValueRow(
                             label: 'Rata-rata setoran 3 bln',
                             value:
                                 '${AppFormatters.rupiah(snap.projectionV22.averageRate3m)}/bln',
                             verticalPadding: 6,
                           ),
-                          const Divider(),
-                          PlanoraKeyValueRow(
-                            label: 'Perkiraan tercapai',
-                            value: snap.projectionV22.projectedDate != null
-                                ? AppFormatters.shortMonthYear(
-                                    snap.projectionV22.projectedDate!,
-                                  )
-                                : '—',
-                            valueColor: cs.primary,
-                            verticalPadding: 6,
-                          ),
+                          if (snap.projectionV22.projectedDate != null) ...[
+                            const Divider(),
+                            PlanoraKeyValueRow(
+                              label: 'Perkiraan bulan tercapai',
+                              value: AppFormatters.shortMonthYear(
+                                snap.projectionV22.projectedDate!,
+                              ),
+                              valueColor: tokens.primary,
+                              verticalPadding: 6,
+                            ),
+                          ],
                           if (snap.projectionV22.requiredMonthly != null &&
                               snap.projectionV22.requiredMonthly! > 0) ...[
                             const Divider(),
@@ -1248,17 +1260,6 @@ class _PortfolioDetailScreenState extends ConsumerState<PortfolioDetailScreen> {
                               value:
                                   '${AppFormatters.rupiah(snap.projectionV22.requiredMonthly!)}/bln',
                               verticalPadding: 6,
-                            ),
-                          ],
-                          if (snap.projectionV22.rateEmptyMessage != null) ...[
-                            const SizedBox(height: 6),
-                            Text(
-                              snap.projectionV22.rateEmptyMessage!,
-                              style: AppTheme.manrope(
-                                size: 11.5,
-                                color: PlanoraColors.gold,
-                                weight: FontWeight.w600,
-                              ),
                             ),
                           ],
                         ],
@@ -1590,17 +1591,16 @@ class _PortfolioDetailScreenState extends ConsumerState<PortfolioDetailScreen> {
                   ),
                 ),
               ),
-              child: SizedBox(
-                width: double.infinity,
-                child: FilledButton(
-                  onPressed: () => showContributionSheet(
-                    context,
-                    ref: ref,
-                    portfolioId: p.id,
-                    portfolioName: p.name,
-                    suggestedAmount: p.monthlyPlan,
-                  ),
-                  child: const Text('+ Catat Setoran'),
+              child: PlanoraPrimaryButton(
+                key: const Key('portfolio_detail_primary_deposit_button'),
+                label: 'Catat Setoran',
+                icon: Icons.add_rounded,
+                onPressed: () => showContributionSheet(
+                  context,
+                  ref: ref,
+                  portfolioId: p.id,
+                  portfolioName: p.name,
+                  suggestedAmount: p.monthlyPlan,
                 ),
               ),
             ),
@@ -1831,7 +1831,7 @@ class _StockComponentTile extends ConsumerWidget {
                           ),
                         ),
                         const SizedBox(height: 10),
-                        FilledButton.icon(
+                        OutlinedButton.icon(
                           key: const Key('buy_stock_empty_button'),
                           onPressed: onBuyTap,
                           icon: const Icon(Icons.add, size: 18),
@@ -1893,7 +1893,7 @@ class _StockComponentTile extends ConsumerWidget {
                     ],
                     const SizedBox(height: 10),
                   ],
-                  FilledButton.icon(
+                  OutlinedButton.icon(
                     key: const Key('buy_stock_button'),
                     onPressed: onBuyTap,
                     icon: const Icon(Icons.add, size: 18),

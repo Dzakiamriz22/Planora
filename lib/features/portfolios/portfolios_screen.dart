@@ -1,13 +1,15 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:planora/core/calc/planora_v22_calc.dart';
 import 'package:planora/core/constants/portfolio_palette.dart';
 import 'package:planora/core/format/formatters.dart';
-import 'package:planora/core/theme/app_theme.dart';
+import 'package:planora/core/theme/planora_tokens.dart';
 import 'package:planora/data/repositories/portfolio_repository.dart';
+import 'package:planora/features/home/home_screen.dart'
+    show kPlanoraProjectionAssumptionText;
 import 'package:planora/features/shared/planora_providers.dart';
-import 'package:planora/widgets/planora_charts.dart';
+import 'package:planora/widgets/planora_design_system.dart';
 import 'package:planora/widgets/planora_widgets.dart';
 
 class PortfoliosScreen extends ConsumerStatefulWidget {
@@ -36,18 +38,23 @@ class _PortfoliosScreenState extends ConsumerState<PortfoliosScreen> {
     final portfoliosAsync = ref.watch(portfoliosStreamProvider);
     ref.watch(hideAmountsProvider);
     final snapshots = ref.watch(portfolioSnapshotsProvider);
-    final cs = Theme.of(context).colorScheme;
+    final tokens = context.planoraColors;
+    final hasAnyTargeted = snapshots.any(
+      (s) => s.hasTarget && s.portfolio.category != 'no_target',
+    );
 
     return Scaffold(
       body: SafeArea(
         child: portfoliosAsync.when(
           loading: () => const Center(child: CircularProgressIndicator()),
-          error: (err, _) => Center(
-            child: Padding(
-              padding: const EdgeInsets.all(24),
-              child: Text(
-                'Gagal memuat daftar porto: $err',
-                textAlign: TextAlign.center,
+          error: (err, _) => Padding(
+            padding: PlanoraSpacing.pagePadding,
+            child: Center(
+              child: PlanoraErrorState(
+                title: 'Daftar porto gagal dimuat',
+                whatHappened: 'Terjadi kendala saat membaca data portofolio ($err).',
+                howToFix:
+                    'Tutup lalu buka ulang halaman ini, atau pulihkan cadangan JSON dari menu Pengaturan bila kendala berlanjut.',
               ),
             ),
           ),
@@ -61,15 +68,13 @@ class _PortfoliosScreenState extends ConsumerState<PortfoliosScreen> {
                       Expanded(
                         child: Text(
                           'Portofolio',
-                          style: AppTheme.sora(
-                            size: 21,
-                            weight: FontWeight.w700,
-                            color: cs.onSurface,
+                          style: PlanoraTypography.appBarTitle(
+                            color: tokens.inkPrimary,
                           ),
                         ),
                       ),
                       PlanoraPill.gray('${snapshots.length} porto'),
-                      const SizedBox(width: 4),
+                      const SizedBox(width: PlanoraSpacing.xxs),
                       if (snapshots.length > 1)
                         PlanoraAppBarIconButton(
                           icon: _reordering ? Icons.check : Icons.swap_vert,
@@ -90,42 +95,16 @@ class _PortfoliosScreenState extends ConsumerState<PortfoliosScreen> {
                 ),
                 Expanded(
                   child: snapshots.isEmpty
-                      ? Center(
-                          child: Padding(
-                            padding: const EdgeInsets.all(24),
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(
-                                  Icons.account_balance_wallet_outlined,
-                                  size: 52,
-                                  color: cs.onSurfaceVariant,
-                                ),
-                                const SizedBox(height: 12),
-                                Text(
-                                  'Belum ada portofolio',
-                                  style: AppTheme.manrope(
-                                    size: 16,
-                                    weight: FontWeight.w800,
-                                    color: cs.onSurface,
-                                  ),
-                                ),
-                                const SizedBox(height: 6),
-                                Text(
-                                  'Tambahkan portofolio tujuan keuangan Anda untuk mulai mencatat setoran dan komponen instrumen.',
-                                  textAlign: TextAlign.center,
-                                  style: AppTheme.manrope(
-                                    size: 12.5,
-                                    color: cs.onSurfaceVariant,
-                                  ),
-                                ),
-                                const SizedBox(height: 16),
-                                FilledButton(
-                                  onPressed: () =>
-                                      context.push('/portfolios/new'),
-                                  child: const Text('Tambah Porto'),
-                                ),
-                              ],
+                      ? Padding(
+                          padding: PlanoraSpacing.pagePadding,
+                          child: Center(
+                            child: PlanoraEmptyState(
+                              icon: Icons.account_balance_wallet_outlined,
+                              title: 'Belum ada portofolio',
+                              nextStep:
+                                  'Tambahkan portofolio tujuan keuangan pertamamu untuk mulai mencatat setoran dan komposisi komponen.',
+                              actionLabel: 'Tambah Porto',
+                              onAction: () => context.push('/portfolios/new'),
                             ),
                           ),
                         )
@@ -137,9 +116,8 @@ class _PortfoliosScreenState extends ConsumerState<PortfoliosScreen> {
                                       const EdgeInsets.fromLTRB(16, 0, 16, 8),
                                   child: Text(
                                     'Tahan dan seret kartu untuk mengubah urutan tampil di Porto, Beranda, Plan, dan Setoran Bulan Ini.',
-                                    style: AppTheme.manrope(
-                                      size: 12,
-                                      color: cs.onSurfaceVariant,
+                                    style: PlanoraTypography.caption(
+                                      color: tokens.inkMuted,
                                     ),
                                   ),
                                 ),
@@ -175,14 +153,16 @@ class _PortfoliosScreenState extends ConsumerState<PortfoliosScreen> {
                                               Expanded(
                                                 child: Text(
                                                   p.name,
-                                                  style: AppTheme.manrope(
-                                                    size: 13.5,
-                                                    weight: FontWeight.w800,
-                                                    color: cs.onSurface,
+                                                  style: PlanoraTypography
+                                                      .cardTitle(
+                                                    color: tokens.inkPrimary,
                                                   ),
                                                 ),
                                               ),
-                                              const Icon(Icons.drag_handle),
+                                              Icon(
+                                                Icons.drag_handle,
+                                                color: tokens.inkMuted,
+                                              ),
                                             ],
                                           ),
                                         ),
@@ -195,10 +175,25 @@ class _PortfoliosScreenState extends ConsumerState<PortfoliosScreen> {
                           : ListView.separated(
                               padding:
                                   const EdgeInsets.fromLTRB(16, 4, 16, 28),
-                              itemCount: snapshots.length,
+                              itemCount:
+                                  snapshots.length + (hasAnyTargeted ? 1 : 0),
                               separatorBuilder: (_, _) =>
-                                  const SizedBox(height: 10),
+                                  const SizedBox(height: PlanoraSpacing.itemGap),
                               itemBuilder: (context, index) {
+                                if (index == snapshots.length) {
+                                  return Padding(
+                                    padding: const EdgeInsets.only(top: 4),
+                                    child: Text(
+                                      kPlanoraProjectionAssumptionText,
+                                      key: const Key(
+                                        'portfolios_projection_assumption',
+                                      ),
+                                      style: PlanoraTypography.caption(
+                                        color: tokens.inkMuted,
+                                      ),
+                                    ),
+                                  );
+                                }
                                 return _PortfolioCard(
                                   snapshot: snapshots[index],
                                 );
@@ -219,32 +214,32 @@ class _PortfolioCard extends StatelessWidget {
 
   final PortfolioSnapshot snapshot;
 
+  String _primaryEstimateLabel(bool isNoTarget) {
+    if (isNoTarget) {
+      return snapshot.components.isEmpty
+          ? 'Berjalan terus'
+          : '${snapshot.components.length} komponen';
+    }
+    final proj = snapshot.projectionV22;
+    if (proj.status == PortfolioTrackStatusV22.achieved) {
+      return 'Target tercapai';
+    }
+    if (proj.averageRate3m > 0 && snapshot.remaining > 0) {
+      final months = (snapshot.remaining / proj.averageRate3m).ceil();
+      return 'Diperkirakan tercapai dalam $months bulan';
+    }
+    return 'Belum cukup data setoran 3 bln';
+  }
+
   @override
   Widget build(BuildContext context) {
     final p = snapshot.portfolio;
-    final cs = Theme.of(context).colorScheme;
-    final color = Color(p.color);
+    final tokens = context.planoraColors;
+    final identityColor = Color(p.color);
     final isNoTarget = p.category == 'no_target' || !snapshot.hasTarget;
     final isDpMode = p.category == 'down_payment';
     final platformLabel =
         PortfolioPalette.displayPlatform(p.platformPreset, p.platformName);
-
-    String rightFooter;
-    if (isNoTarget) {
-      rightFooter = snapshot.components.isEmpty
-          ? 'Berjalan terus'
-          : '${snapshot.components.length} komponen';
-    } else if (snapshot.estimatedDate?.isAchieved ?? false) {
-      rightFooter = 'Target tercapai';
-    } else if (snapshot.estimatedDate?.estimatedDate != null) {
-      rightFooter =
-          'Est. tercapai ${AppFormatters.shortMonthYear(snapshot.estimatedDate!.estimatedDate!)}';
-    } else if (snapshot.targetDate != null) {
-      rightFooter =
-          'Target ${AppFormatters.shortMonthYear(snapshot.targetDate!)}';
-    } else {
-      rightFooter = 'Fleksibel';
-    }
 
     final statusPill = switch (snapshot.projectionV22.status) {
       PortfolioTrackStatusV22.achieved => PlanoraPill.green('Tercapai'),
@@ -253,39 +248,36 @@ class _PortfolioCard extends StatelessWidget {
       PortfolioTrackStatusV22.offTrack => PlanoraPill.danger('Off Track'),
     };
 
+    final progressStatus =
+        snapshot.projectionV22.status == PortfolioTrackStatusV22.offTrack
+            ? PlanoraProgressStatus.danger
+            : PlanoraProgressStatus.normal;
+
     return PlanoraCard(
       onTap: () => context.push('/portfolios/${p.id}'),
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+      padding: PlanoraSpacing.cardPadding,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              if (!isNoTarget) ...[
-                PlanoraProgressRing(
-                  progressPercent: snapshot.progressPct,
-                  size: 38,
-                  strokeWidth: 4,
-                  color: color,
-                ),
-                const SizedBox(width: 10),
-              ] else ...[
-                PortfolioDot(color: color),
-                const SizedBox(width: 8),
-              ],
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: PortfolioDot(color: identityColor, size: 11),
+              ),
+              const SizedBox(width: 10),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       p.name,
-                      style: AppTheme.manrope(
-                        size: 13.5,
-                        weight: FontWeight.w800,
-                        color: cs.onSurface,
+                      style: PlanoraTypography.cardTitle(
+                        color: tokens.inkPrimary,
                       ),
                     ),
-                    const SizedBox(height: 3),
+                    const SizedBox(height: 4),
                     Wrap(
                       spacing: 5,
                       runSpacing: 4,
@@ -304,14 +296,15 @@ class _PortfolioCard extends StatelessWidget {
                   ],
                 ),
               ),
-              const SizedBox(width: 6),
-              PlanoraSparkline(
-                values: snapshot.sparkline6m,
-                color: color,
+              const SizedBox(width: PlanoraSpacing.xs),
+              Icon(
+                Icons.chevron_right_rounded,
+                size: 20,
+                color: tokens.inkMuted,
               ),
             ],
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: PlanoraSpacing.sm),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             crossAxisAlignment: CrossAxisAlignment.baseline,
@@ -319,61 +312,46 @@ class _PortfolioCard extends StatelessWidget {
             children: [
               Text(
                 AppFormatters.rupiah(snapshot.balance),
-                style: AppTheme.manrope(
-                  size: 14.5,
-                  weight: FontWeight.w800,
-                  color: cs.onSurface,
-                  tabular: true,
+                style: PlanoraTypography.nominalMedium(
+                  color: tokens.inkPrimary,
                 ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: PlanoraSpacing.xs),
               Flexible(
                 child: Text(
                   isNoTarget
                       ? 'Rutin berjalan'
                       : 'dari ${AppFormatters.rupiah(p.savedTarget!)} · ${AppFormatters.percent(snapshot.progressPct)}',
                   overflow: TextOverflow.ellipsis,
-                  style: AppTheme.manrope(
-                    size: 11.5,
-                    color: cs.onSurfaceVariant,
-                    tabular: true,
-                  ),
+                  style: PlanoraTypography.caption(color: tokens.inkMuted),
                 ),
               ),
             ],
           ),
           if (!isNoTarget) ...[
-            const SizedBox(height: 8),
+            const SizedBox(height: PlanoraSpacing.xs),
             PlanoraProgressBar(
               value: snapshot.progressPct / 100.0,
-              color: color,
-              height: 7,
+              status: progressStatus,
             ),
           ],
-          const SizedBox(height: 9),
+          const SizedBox(height: PlanoraSpacing.xs),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Flexible(
-                child: Text(
-                  '${AppFormatters.rupiah(p.monthlyPlan)}/bln',
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTheme.manrope(
-                    size: 11.5,
-                    color: cs.onSurfaceVariant,
-                    tabular: true,
-                  ),
-                ),
+              Text(
+                '${AppFormatters.rupiah(p.monthlyPlan)}/bln',
+                style: PlanoraTypography.caption(color: tokens.inkMuted),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: PlanoraSpacing.xs),
               Flexible(
                 child: Text(
-                  rightFooter,
+                  _primaryEstimateLabel(isNoTarget),
                   textAlign: TextAlign.right,
                   overflow: TextOverflow.ellipsis,
-                  style: AppTheme.manrope(
-                    size: 11.5,
-                    color: cs.onSurfaceVariant,
+                  style: PlanoraTypography.caption(
+                    color: tokens.inkSecondary,
+                    weight: FontWeight.w600,
                   ),
                 ),
               ),
@@ -384,4 +362,3 @@ class _PortfolioCard extends StatelessWidget {
     );
   }
 }
-
