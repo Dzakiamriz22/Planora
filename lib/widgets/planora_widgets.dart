@@ -1,12 +1,14 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:planora/core/theme/app_theme.dart';
 import 'package:planora/core/theme/planora_colors.dart';
+import 'package:planora/core/theme/planora_tokens.dart';
+import 'package:planora/widgets/planora_design_system.dart';
 
 class PlanoraCard extends StatelessWidget {
   const PlanoraCard({
     super.key,
     required this.child,
-    this.padding = const EdgeInsets.all(14),
+    this.padding = PlanoraSpacing.cardPadding,
     this.borderColor,
     this.borderWidth = 1,
     this.showGoldRing = false,
@@ -22,23 +24,20 @@ class PlanoraCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final bg = isDark ? PlanoraColors.darkCard : PlanoraColors.cardSurface;
-    final defaultBorder =
-        isDark ? PlanoraColors.darkBorder : PlanoraColors.cardBorder;
+    final tokens = context.planoraColors;
 
     final card = Container(
       decoration: BoxDecoration(
-        color: bg,
-        borderRadius: BorderRadius.circular(18),
+        color: tokens.cardBg,
+        borderRadius: PlanoraRadius.cardRadius,
         border: Border.all(
-          color: borderColor ?? defaultBorder,
+          color: borderColor ?? tokens.cardBorder,
           width: borderWidth,
         ),
         boxShadow: showGoldRing
             ? [
                 BoxShadow(
-                  color: PlanoraColors.gold.withValues(alpha: 0.25),
+                  color: tokens.goldAccent.withValues(alpha: 0.25),
                   spreadRadius: 1,
                   blurRadius: 0,
                 ),
@@ -52,7 +51,7 @@ class PlanoraCard extends StatelessWidget {
             )
           : Material(
               color: Colors.transparent,
-              borderRadius: BorderRadius.circular(18),
+              borderRadius: PlanoraRadius.cardRadius,
               clipBehavior: Clip.antiAlias,
               child: InkWell(
                 onTap: onTap,
@@ -65,6 +64,8 @@ class PlanoraCard extends StatelessWidget {
   }
 }
 
+enum _PlanoraPillTone { custom, green, gray, yellow, danger }
+
 class PlanoraPill extends StatelessWidget {
   const PlanoraPill({
     super.key,
@@ -72,45 +73,53 @@ class PlanoraPill extends StatelessWidget {
     this.backgroundColor,
     this.textColor,
     this.icon,
-  });
+  }) : _tone = _PlanoraPillTone.custom;
+
+  const PlanoraPill._toned(
+    this._tone, {
+    required this.label,
+    this.icon,
+  })  : backgroundColor = null,
+        textColor = null;
 
   final String label;
   final Color? backgroundColor;
   final Color? textColor;
   final IconData? icon;
+  final _PlanoraPillTone _tone;
 
-  factory PlanoraPill.green(String label, {IconData? icon}) => PlanoraPill(
+  factory PlanoraPill.green(String label, {IconData? icon}) =>
+      PlanoraPill._toned(
+        _PlanoraPillTone.green,
         label: label,
-        backgroundColor: PlanoraColors.greenSoft,
-        textColor: PlanoraColors.primary,
         icon: icon,
       );
 
-  factory PlanoraPill.gray(String label, {IconData? icon}) => PlanoraPill(
+  factory PlanoraPill.gray(String label, {IconData? icon}) =>
+      PlanoraPill._toned(
+        _PlanoraPillTone.gray,
         label: label,
-        backgroundColor: PlanoraColors.segmentBg,
-        textColor: PlanoraColors.inkSecondary,
         icon: icon,
       );
 
-  factory PlanoraPill.yellow(String label, {IconData? icon}) => PlanoraPill(
+  factory PlanoraPill.yellow(String label, {IconData? icon}) =>
+      PlanoraPill._toned(
+        _PlanoraPillTone.yellow,
         label: label,
-        backgroundColor: PlanoraColors.chipYellowBg,
-        textColor: PlanoraColors.chipYellowText,
         icon: icon,
       );
 
-  factory PlanoraPill.sekuritas(String label, {IconData? icon}) => PlanoraPill(
+  factory PlanoraPill.sekuritas(String label, {IconData? icon}) =>
+      PlanoraPill._toned(
+        _PlanoraPillTone.danger,
         label: label,
-        backgroundColor: PlanoraColors.chipSekuritasBg,
-        textColor: PlanoraColors.chipSekuritasText,
         icon: icon,
       );
 
-  factory PlanoraPill.danger(String label, {IconData? icon}) => PlanoraPill(
+  factory PlanoraPill.danger(String label, {IconData? icon}) =>
+      PlanoraPill._toned(
+        _PlanoraPillTone.danger,
         label: label,
-        backgroundColor: PlanoraColors.dangerSoft,
-        textColor: PlanoraColors.danger,
         icon: icon,
       );
 
@@ -120,32 +129,37 @@ class PlanoraPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bg = backgroundColor ?? PlanoraColors.segmentBg;
-    final fg = textColor ?? PlanoraColors.inkSecondary;
+    final tokens = context.planoraColors;
+    final (Color bg, Color fg) = switch (_tone) {
+      _PlanoraPillTone.green => (tokens.activePillBg, tokens.activePillFg),
+      _PlanoraPillTone.gray => (tokens.chipNeutralBg, tokens.chipNeutralFg),
+      _PlanoraPillTone.yellow => (tokens.chipWarningBg, tokens.chipWarningFg),
+      _PlanoraPillTone.danger => (tokens.chipDangerBg, tokens.chipDangerFg),
+      _PlanoraPillTone.custom => (
+          backgroundColor ?? tokens.chipNeutralBg,
+          textColor ?? tokens.chipNeutralFg,
+        ),
+    };
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
         color: bg,
-        borderRadius: BorderRadius.circular(999),
+        borderRadius: PlanoraRadius.pillRadius,
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           if (icon != null) ...[
             Icon(icon, size: 12, color: fg),
-            const SizedBox(width: 4),
+            const SizedBox(width: PlanoraSpacing.xxs),
           ],
           Flexible(
             child: Text(
               label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: AppTheme.manrope(
-                size: 10.5,
-                weight: FontWeight.w700,
-                color: fg,
-              ),
+              style: PlanoraTypography.chipLabel(color: fg),
             ),
           ),
         ],
@@ -177,36 +191,42 @@ class PlanoraProgressBar extends StatelessWidget {
   const PlanoraProgressBar({
     super.key,
     required this.value,
-    required this.color,
+    this.color,
+    this.status = PlanoraProgressStatus.normal,
     this.height = 7,
   });
 
   final double value;
-  final Color color;
+  final Color? color;
+  final PlanoraProgressStatus status;
   final double height;
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final tokens = context.planoraColors;
     final clamped = value.clamp(0.0, 1.0);
+    final effectiveColor = color ??
+        switch (status) {
+          PlanoraProgressStatus.normal => tokens.primary,
+          PlanoraProgressStatus.warning => tokens.goldAccent,
+          PlanoraProgressStatus.danger => tokens.danger,
+        };
 
     return ClipRRect(
-      borderRadius: BorderRadius.circular(999),
+      borderRadius: PlanoraRadius.pillRadius,
       child: SizedBox(
         height: height,
         width: double.infinity,
         child: Stack(
           children: [
-            Container(
-              color: isDark ? PlanoraColors.darkBorder : PlanoraColors.trackBg,
-            ),
+            Container(color: tokens.trackBg),
             if (clamped > 0)
               FractionallySizedBox(
                 widthFactor: clamped < 0.03 ? 0.03 : clamped,
                 child: Container(
                   decoration: BoxDecoration(
-                    color: color,
-                    borderRadius: BorderRadius.circular(999),
+                    color: effectiveColor,
+                    borderRadius: PlanoraRadius.pillRadius,
                   ),
                 ),
               ),
@@ -240,7 +260,6 @@ class StackedAllocationBar extends StatelessWidget {
     if (nonZero.isEmpty) {
       return PlanoraProgressBar(
         value: 0,
-        color: PlanoraColors.primary,
         height: height,
       );
     }
@@ -248,7 +267,7 @@ class StackedAllocationBar extends StatelessWidget {
     return SizedBox(
       height: height,
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(999),
+        borderRadius: PlanoraRadius.pillRadius,
         child: Row(
           children: [
             for (var i = 0; i < nonZero.length; i++) ...[
@@ -259,9 +278,11 @@ class StackedAllocationBar extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: nonZero[i].color,
                     borderRadius: BorderRadius.horizontal(
-                      left: i == 0 ? const Radius.circular(999) : Radius.zero,
+                      left: i == 0
+                          ? const Radius.circular(PlanoraRadius.pill)
+                          : Radius.zero,
                       right: i == nonZero.length - 1
-                          ? const Radius.circular(999)
+                          ? const Radius.circular(PlanoraRadius.pill)
                           : Radius.zero,
                     ),
                   ),
@@ -287,28 +308,17 @@ class PlanoraNoteBox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final bg = isWarning
-        ? (isDark
-            ? PlanoraColors.gold.withValues(alpha: 0.14)
-            : PlanoraColors.noteYellowBg)
-        : (isDark
-            ? PlanoraColors.primary.withValues(alpha: 0.25)
-            : PlanoraColors.noteGreenBg);
-    final border = isWarning
-        ? (isDark
-            ? PlanoraColors.gold.withValues(alpha: 0.4)
-            : PlanoraColors.noteYellowBorder)
-        : (isDark
-            ? PlanoraColors.greenBright.withValues(alpha: 0.5)
-            : PlanoraColors.greenSoft);
+    final tokens = context.planoraColors;
+    final bg = isWarning ? tokens.noteWarningBg : tokens.noteSuccessBg;
+    final border =
+        isWarning ? tokens.noteWarningBorder : tokens.noteSuccessBorder;
 
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 11),
       decoration: BoxDecoration(
         color: bg,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: PlanoraRadius.buttonRadius,
         border: Border.all(color: border, width: 1),
       ),
       child: child,
@@ -332,21 +342,15 @@ class PlanoraAppBarIconButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final bg = filled
-        ? PlanoraColors.primary
-        : (isDark ? PlanoraColors.darkCard : PlanoraColors.cardSurface);
-    final fg = filled
-        ? Colors.white
-        : (isDark ? PlanoraColors.darkInkPrimary : PlanoraColors.inkPrimary);
-    final border = isDark
-        ? PlanoraColors.darkBorder
-        : PlanoraColors.iconButtonBorder;
+    final tokens = context.planoraColors;
+    final bg = filled ? tokens.primary : tokens.cardBg;
+    final fg = filled ? tokens.onPrimary : tokens.inkPrimary;
+    final border = tokens.iconButtonBorder;
 
     return Tooltip(
       message: tooltip,
       child: InkWell(
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: PlanoraRadius.buttonRadius,
         onTap: onPressed,
         child: SizedBox(
           width: 48,
@@ -357,7 +361,7 @@ class PlanoraAppBarIconButton extends StatelessWidget {
               height: 36,
               decoration: BoxDecoration(
                 color: bg,
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: PlanoraRadius.smRadius,
                 border: filled ? null : Border.all(color: border, width: 1),
               ),
               child: Icon(icon, size: 19, color: fg),
@@ -389,7 +393,7 @@ class PlanoraKeyValueRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
+    final tokens = context.planoraColors;
     final row = Padding(
       padding: EdgeInsets.symmetric(vertical: verticalPadding),
       child: Row(
@@ -398,14 +402,10 @@ class PlanoraKeyValueRow extends StatelessWidget {
           Expanded(
             child: Text(
               label,
-              style: AppTheme.manrope(
-                size: 13,
-                weight: FontWeight.w500,
-                color: cs.onSurfaceVariant,
-              ),
+              style: PlanoraTypography.body(color: tokens.inkMuted),
             ),
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: PlanoraSpacing.sm),
           Text(
             value,
             textAlign: TextAlign.right,
@@ -413,7 +413,7 @@ class PlanoraKeyValueRow extends StatelessWidget {
                 AppTheme.manrope(
                   size: 13,
                   weight: FontWeight.w800,
-                  color: valueColor ?? cs.onSurface,
+                  color: valueColor ?? tokens.inkPrimary,
                   tabular: true,
                 ),
           ),
@@ -423,7 +423,7 @@ class PlanoraKeyValueRow extends StatelessWidget {
 
     if (onTap == null) return row;
     return InkWell(
-      borderRadius: BorderRadius.circular(8),
+      borderRadius: PlanoraRadius.xsRadius,
       onTap: onTap,
       child: row,
     );
@@ -435,9 +435,7 @@ class DashedDivider extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final color =
-        isDark ? PlanoraColors.darkBorder : PlanoraColors.hairlineDivider;
+    final color = context.planoraColors.hairlineDivider;
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -468,10 +466,7 @@ class PlanoraBottomNavBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final bg = isDark ? PlanoraColors.darkCard : PlanoraColors.cardSurface;
-    final border =
-        isDark ? PlanoraColors.darkBorder : PlanoraColors.cardBorder;
+    final tokens = context.planoraColors;
 
     const items = [
       (icon: Icons.home_outlined, label: 'Beranda'),
@@ -483,8 +478,8 @@ class PlanoraBottomNavBar extends StatelessWidget {
 
     return Container(
       decoration: BoxDecoration(
-        color: bg,
-        border: Border(top: BorderSide(color: border, width: 1)),
+        color: tokens.cardBg,
+        border: Border(top: BorderSide(color: tokens.cardBorder, width: 1)),
       ),
       child: SafeArea(
         top: false,
@@ -507,20 +502,15 @@ class PlanoraBottomNavBar extends StatelessWidget {
                           ),
                           decoration: BoxDecoration(
                             color: i == currentIndex
-                                ? (isDark
-                                    ? PlanoraColors.primary
-                                        .withValues(alpha: 0.4)
-                                    : PlanoraColors.greenSoft)
+                                ? tokens.activePillBg
                                 : Colors.transparent,
-                            borderRadius: BorderRadius.circular(999),
+                            borderRadius: PlanoraRadius.pillRadius,
                           ),
                           child: Icon(
                             items[i].icon,
                             size: 21,
                             color: i == currentIndex
-                                ? (isDark
-                                    ? const Color(0xFF34D399)
-                                    : PlanoraColors.primary)
+                                ? tokens.activePillFg
                                 : PlanoraColors.navInactive,
                           ),
                         ),
@@ -529,14 +519,10 @@ class PlanoraBottomNavBar extends StatelessWidget {
                           items[i].label,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: AppTheme.manrope(
-                            size: 11,
-                            weight: FontWeight.w700,
+                          style: PlanoraTypography.tabLabel(
                             color: i == currentIndex
-                                ? (isDark
-                                    ? PlanoraColors.darkPrimary
-                                    : PlanoraColors.primary)
-                                : PlanoraColors.navInactive,
+                                ? tokens.activePillFg
+                                : tokens.navInactive,
                           ),
                         ),
                       ],
@@ -550,4 +536,3 @@ class PlanoraBottomNavBar extends StatelessWidget {
     );
   }
 }
-

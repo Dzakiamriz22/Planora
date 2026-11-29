@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:planora/core/theme/planora_colors.dart';
+import 'package:planora/core/theme/planora_tokens.dart';
 
 class AppTheme {
   AppTheme._();
@@ -15,9 +16,8 @@ class AppTheme {
   static const Color warning = PlanoraColors.gold;
   static const Color success = PlanoraColors.greenBright;
 
-  static const List<FontFeature> tabularFigures = [
-    FontFeature.tabularFigures(),
-  ];
+  static const List<FontFeature> tabularFigures =
+      PlanoraTypography.tabularFigures;
 
   static TextStyle sora({
     double size = 21,
@@ -69,115 +69,117 @@ class AppTheme {
   }
 
   static TextStyle uppercaseLabel({Color? color}) {
-    return manrope(
-      size: 12,
-      weight: FontWeight.w700,
+    return PlanoraTypography.microLabel(
       color: color ?? PlanoraColors.inkMuted,
-      letterSpacing: 0.72,
     );
   }
 
   static ThemeData light() {
+    const tokens = PlanoraSemanticColors.light;
     final colorScheme = ColorScheme.fromSeed(
       seedColor: PlanoraColors.primary,
-      primary: PlanoraColors.primary,
-      onPrimary: Colors.white,
-      secondary: PlanoraColors.greenBright,
+      primary: tokens.primary,
+      onPrimary: tokens.onPrimary,
+      primaryContainer: tokens.activePillBg,
+      onPrimaryContainer: tokens.activePillFg,
+      secondary: tokens.greenAccent,
       onSecondary: Colors.white,
-      error: PlanoraColors.danger,
-      surface: PlanoraColors.cardSurface,
-      onSurface: PlanoraColors.inkPrimary,
-      onSurfaceVariant: PlanoraColors.inkMuted,
-      outlineVariant: PlanoraColors.cardBorder,
+      error: tokens.danger,
+      surface: tokens.cardBg,
+      onSurface: tokens.inkPrimary,
+      onSurfaceVariant: tokens.inkMuted,
+      outlineVariant: tokens.cardBorder,
     );
 
     return ThemeData(
       useMaterial3: true,
       fontFamily: 'Manrope',
       colorScheme: colorScheme,
-      scaffoldBackgroundColor: PlanoraColors.screenBg,
+      extensions: const [PlanoraSemanticColors.light],
+      scaffoldBackgroundColor: tokens.surfaceBg,
       appBarTheme: AppBarTheme(
-        backgroundColor: PlanoraColors.screenBg,
-        foregroundColor: PlanoraColors.inkPrimary,
+        backgroundColor: tokens.surfaceBg,
+        foregroundColor: tokens.inkPrimary,
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: false,
-        titleTextStyle: sora(
-          size: 21,
-          weight: FontWeight.w700,
-          color: PlanoraColors.inkPrimary,
-        ),
+        titleTextStyle: PlanoraTypography.appBarTitle(color: tokens.inkPrimary),
       ),
       cardTheme: CardThemeData(
-        color: PlanoraColors.cardSurface,
+        color: tokens.cardBg,
         elevation: 0,
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(18),
-          side: const BorderSide(color: PlanoraColors.cardBorder, width: 1),
+          borderRadius: PlanoraRadius.cardRadius,
+          side: BorderSide(color: tokens.cardBorder, width: 1),
         ),
       ),
-      dividerTheme: const DividerThemeData(
-        color: PlanoraColors.hairlineDivider,
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: tokens.cardBg,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        shape: RoundedRectangleBorder(
+          borderRadius: PlanoraRadius.sheetTopRadius,
+        ),
+      ),
+      dividerTheme: DividerThemeData(
+        color: tokens.hairlineDivider,
         thickness: 1,
         space: 1,
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: PlanoraColors.cardSurface,
+        fillColor: tokens.cardBg,
         contentPadding:
             const EdgeInsets.symmetric(horizontal: 13, vertical: 11),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(13),
-          borderSide:
-              const BorderSide(color: PlanoraColors.inputBorder, width: 1.5),
+          borderRadius: PlanoraRadius.inputRadius,
+          borderSide: BorderSide(color: tokens.inputBorder, width: 1.5),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(13),
-          borderSide:
-              const BorderSide(color: PlanoraColors.inputBorder, width: 1.5),
+          borderRadius: PlanoraRadius.inputRadius,
+          borderSide: BorderSide(color: tokens.inputBorder, width: 1.5),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(13),
-          borderSide:
-              const BorderSide(color: PlanoraColors.primary, width: 1.5),
+          borderRadius: PlanoraRadius.inputRadius,
+          borderSide: BorderSide(color: tokens.primary, width: 1.5),
         ),
         errorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(13),
-          borderSide: const BorderSide(color: PlanoraColors.danger, width: 1.5),
+          borderRadius: PlanoraRadius.inputRadius,
+          borderSide: BorderSide(color: tokens.danger, width: 1.5),
         ),
         focusedErrorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(13),
-          borderSide: const BorderSide(color: PlanoraColors.danger, width: 1.5),
+          borderRadius: PlanoraRadius.inputRadius,
+          borderSide: BorderSide(color: tokens.danger, width: 1.5),
         ),
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          backgroundColor: PlanoraColors.primary,
-          foregroundColor: Colors.white,
+          backgroundColor: tokens.primary,
+          foregroundColor: tokens.onPrimary,
           minimumSize: const Size(48, 48),
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
           textStyle: manrope(size: 13.5, weight: FontWeight.w800),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: PlanoraRadius.buttonRadius,
           ),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          foregroundColor: PlanoraColors.primary,
-          side: const BorderSide(color: PlanoraColors.primary, width: 1.2),
+          foregroundColor: tokens.primary,
+          side: BorderSide(color: tokens.primary, width: 1.2),
           minimumSize: const Size(48, 48),
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
           textStyle: manrope(size: 13.5, weight: FontWeight.w800),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: PlanoraRadius.buttonRadius,
           ),
         ),
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
-          foregroundColor: PlanoraColors.primary,
+          foregroundColor: tokens.primary,
           minimumSize: const Size(48, 48),
           textStyle: manrope(size: 13, weight: FontWeight.w800),
         ),
@@ -186,19 +188,21 @@ class AppTheme {
   }
 
   static ThemeData dark() {
+    const tokens = PlanoraSemanticColors.dark;
     final colorScheme = ColorScheme.fromSeed(
       seedColor: PlanoraColors.greenBright,
       brightness: Brightness.dark,
-      primary: PlanoraColors.darkPrimary,
-      onPrimary: PlanoraColors.darkOnPrimary,
-      primaryContainer: PlanoraColors.darkPrimaryContainer,
-      secondary: PlanoraColors.darkPrimary,
-      onSecondary: PlanoraColors.darkOnPrimary,
-      error: PlanoraColors.darkDanger,
-      surface: PlanoraColors.darkCard,
-      onSurface: PlanoraColors.darkInkPrimary,
-      onSurfaceVariant: PlanoraColors.darkInkSecondary,
-      outlineVariant: PlanoraColors.darkBorder,
+      primary: tokens.primary,
+      onPrimary: tokens.onPrimary,
+      primaryContainer: tokens.activePillBg,
+      onPrimaryContainer: tokens.activePillFg,
+      secondary: tokens.greenAccent,
+      onSecondary: tokens.onPrimary,
+      error: tokens.danger,
+      surface: tokens.cardBg,
+      onSurface: tokens.inkPrimary,
+      onSurfaceVariant: tokens.inkSecondary,
+      outlineVariant: tokens.cardBorder,
     );
 
     return ThemeData(
@@ -206,75 +210,91 @@ class AppTheme {
       brightness: Brightness.dark,
       fontFamily: 'Manrope',
       colorScheme: colorScheme,
-      scaffoldBackgroundColor: PlanoraColors.darkBg,
+      extensions: const [PlanoraSemanticColors.dark],
+      scaffoldBackgroundColor: tokens.surfaceBg,
       appBarTheme: AppBarTheme(
-        backgroundColor: PlanoraColors.darkBg,
-        foregroundColor: PlanoraColors.darkInkPrimary,
+        backgroundColor: tokens.surfaceBg,
+        foregroundColor: tokens.inkPrimary,
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: false,
-        titleTextStyle: sora(
-          size: 21,
-          weight: FontWeight.w700,
-          color: PlanoraColors.darkInkPrimary,
-        ),
+        titleTextStyle: PlanoraTypography.appBarTitle(color: tokens.inkPrimary),
       ),
       cardTheme: CardThemeData(
-        color: PlanoraColors.darkCard,
+        color: tokens.cardBg,
         elevation: 0,
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(18),
-          side: const BorderSide(color: PlanoraColors.darkBorder, width: 1),
+          borderRadius: PlanoraRadius.cardRadius,
+          side: BorderSide(color: tokens.cardBorder, width: 1),
         ),
       ),
-      dividerTheme: const DividerThemeData(
-        color: PlanoraColors.darkBorder,
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: tokens.cardBg,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        shape: RoundedRectangleBorder(
+          borderRadius: PlanoraRadius.sheetTopRadius,
+        ),
+      ),
+      dividerTheme: DividerThemeData(
+        color: tokens.hairlineDivider,
         thickness: 1,
         space: 1,
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: PlanoraColors.darkCard,
+        fillColor: tokens.cardBg,
         contentPadding:
             const EdgeInsets.symmetric(horizontal: 13, vertical: 11),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(13),
-          borderSide:
-              const BorderSide(color: PlanoraColors.darkBorder, width: 1.5),
+          borderRadius: PlanoraRadius.inputRadius,
+          borderSide: BorderSide(color: tokens.inputBorder, width: 1.5),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(13),
-          borderSide:
-              const BorderSide(color: PlanoraColors.darkBorder, width: 1.5),
+          borderRadius: PlanoraRadius.inputRadius,
+          borderSide: BorderSide(color: tokens.inputBorder, width: 1.5),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(13),
-          borderSide: const BorderSide(color: Color(0xFF34D399), width: 1.5),
+          borderRadius: PlanoraRadius.inputRadius,
+          borderSide: BorderSide(color: tokens.primary, width: 1.5),
+        ),
+        errorBorder: OutlineInputBorder(
+          borderRadius: PlanoraRadius.inputRadius,
+          borderSide: BorderSide(color: tokens.danger, width: 1.5),
+        ),
+        focusedErrorBorder: OutlineInputBorder(
+          borderRadius: PlanoraRadius.inputRadius,
+          borderSide: BorderSide(color: tokens.danger, width: 1.5),
         ),
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
+          backgroundColor: tokens.primary,
+          foregroundColor: tokens.onPrimary,
           minimumSize: const Size(48, 48),
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
           textStyle: manrope(size: 13.5, weight: FontWeight.w800),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: PlanoraRadius.buttonRadius,
           ),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
+          foregroundColor: tokens.primary,
+          side: BorderSide(color: tokens.primary, width: 1.2),
           minimumSize: const Size(48, 48),
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
           textStyle: manrope(size: 13.5, weight: FontWeight.w800),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: PlanoraRadius.buttonRadius,
           ),
         ),
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
+          foregroundColor: tokens.primary,
           minimumSize: const Size(48, 48),
           textStyle: manrope(size: 13, weight: FontWeight.w800),
         ),
@@ -282,4 +302,3 @@ class AppTheme {
     );
   }
 }
-
