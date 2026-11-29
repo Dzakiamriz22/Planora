@@ -1,0 +1,93 @@
+# Changelog
+
+Seluruh perubahan penting pada **Planora** dicatat di berkas ini.
+
+Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/), dan penomoran versi aplikasi mengikuti [Semantic Versioning](https://semver.org/lang/id/). Kenaikan **skema database** dicatat terpisah dari versi aplikasi agar tidak pernah tertukar.
+
+## [Unreleased]
+
+### Added
+- Fondasi proses engineering (v3.4):
+  - `CHANGELOG.md` dengan rekonstruksi riwayat `v2.1.0`–`v3.3.0`, errata `v3.1.0`, dan catatan `v3.2.0`.
+  - `CONTRIBUTING.md` yang mendokumentasikan strategi branching, Conventional Commits, dan alur rilis.
+  - `.github/pull_request_template.md` dengan checklist Definisi Selesai PR.
+  - `.github/workflows/ci.yml` untuk menjalankan `flutter analyze` dan `flutter test` otomatis di setiap Pull Request dan push ke `main`.
+  - `.github/workflows/release.yml` untuk membangun APK rilis dan membuat **Draft GitHub Release** otomatis saat tag `v*` di-push (publikasi tetap dilakukan manual oleh pemilik).
+
+## [3.3.0] - 2026-11-27
+
+- **Versi aplikasi:** `3.3.0+7`
+- **Skema DB:** `6` (naik dari `5` → `6`)
+
+### Added
+- **Modul Arus Kas (Pemasukan & Pengeluaran):**
+  - Tabel baru `cash_flow_categories` (5 kategori pemasukan + 10 kategori pengeluaran bawaan) dan `cash_flow_transactions` (soft delete) dengan migrasi idempoten ke skema `6`.
+  - Tab navigasi ke-5 **Arus Kas** (urutan tab: Beranda, Porto, Plan, Arus Kas, Pengaturan) beserta ringkasan Arus Kas di Beranda dan lembar catat transaksi cepat.
+  - Aturan anti-dobel agar setoran portofolio tidak terhitung ganda sebagai pengeluaran harian.
+  - Pengingat harian Arus Kas di Pengaturan.
+  - Dukungan ekspor/impor JSON dan reset data untuk seluruh data Arus Kas.
+- **Dokumentasi & preview:** pembaruan `README.md`, `PRIVACY.md`, penambahan `docs/ARCHITECTURE.md`, dan 9 tangkapan layar terbaru `v3.3.0`.
+
+### Changed
+- Mode Privasi diperluas untuk menyamarkan seluruh nominal di layar Arus Kas dan ringkasannya di Beranda.
+
+## [3.2.0] - 2026-11-27
+
+- **Versi aplikasi:** `3.2.0+6`
+- **Skema DB:** `5` (tidak berubah dari `3.1.0`)
+
+> **Catatan rilis:** Versi `v3.2.0` memiliki git tag tanpa halaman GitHub Release terpisah pada saat pembuatannya. Seluruh fitur `v3.2.0` sudah termasuk utuh di rilis `v3.3.0`.
+
+### Added
+- **Mode Privasi (`hideAmounts`):**
+  - Kolom pengaturan `hide_amounts` untuk menyamarkan seluruh nominal rupiah menjadi `Rp ••••••` di layar aplikasi, label grafik, dan notifikasi pengingat bulanan.
+  - Tombol ikon mata di Beranda dan saklar Mode Privasi di Pengaturan.
+- **Komposisi Semua Porto (Global):**
+  - Kalkulasi dan kartu ringkasan komposisi aktual lintas seluruh portofolio menurut jenis instrumen, beserta persentase pada chip instrumen di Beranda.
+
+## [3.1.0] - 2026-11-26
+
+- **Versi aplikasi:** `3.1.0+5`
+- **Skema DB:** `5`
+
+> **Errata:** Catatan rilis GitHub `v3.1.0` sebelumnya keliru menulis *"schema v7"*. Skema database yang sebenarnya pada `v3.1.0` adalah **5**. Catatan rilis GitHub lama dibiarkan apa adanya demi transparansi riwayat; acuan yang benar ada di `CHANGELOG.md` ini.
+
+### Added
+- **Saham berbasis lot:** dukungan pencatatan saham dalam satuan lot (`1 lot = 100 lembar`) dengan perhitungan harga rata-rata beli.
+- **Plan berbasis persentase & nominal pasti:** alokasi Plan mendukung porsi persentase (`share_percent_x100`) maupun nominal rupiah pasti (`fixed_amount`) serta tombol nonaktifkan Plan.
+- **Sinkronisasi Plan otomatis:** Plan aktif otomatis menyinkronkan target setoran bulanan ke tiap portofolio terkait.
+- **Logo baru *Tangga Tujuan*** dan pengingat lokal bulanan (`POST_NOTIFICATIONS` dan `RECEIVE_BOOT_COMPLETED`, tetap tanpa izin `INTERNET`).
+
+### Fixed
+- Perbaikan UX input form Plan dan editor komponen agar angka tidak tertimpa saat mengetik dan nominal rupiah pasti tidak bergeser saat disimpan.
+- Perbaikan kejelasan tampilan *Aktual vs Target*, kondisi saldo nol, dan donut *Tanpa Target*.
+
+## [2.2.0] - 2026-11-25
+
+- **Versi aplikasi:** `2.2.0+2`
+
+### Added
+- **Alokasi komponen berbasis persentase (mode ganda `%` & `Rp`):** atur porsi tiap instrumen secara manual lewat slider atau ketik angka langsung, lengkap dengan donut mini live dan tombol *Pas-kan ke 100%*.
+- **Pembagian setoran otomatis:** saat mencatat setoran pada portofolio yang sudah memiliki porsi target komponen, nominal otomatis terbagi sesuai persentase target.
+- Grafik progres yang lebih lengkap dan Beranda yang lebih dinamis.
+
+### Fixed
+- Arahkan navigasi riwayat setoran ke `/history` dan tambahkan fallback route `/` ke `/home`.
+- Hapus chip preset alokasi komponen agar input penuh manual dan perbaiki sinkronisasi slider.
+
+## [2.1.0] - 2026-11-25
+
+- **Versi aplikasi:** `2.1.0+1`
+
+### Added
+- Rilis perdana **Planora** (local-first, tanpa izin `INTERNET`): manajemen portofolio tujuan keuangan, instrumen & pencatatan setoran, Plan bulanan, kalkulasi progres, serta ekspor/impor cadangan JSON lokal.
+
+### Changed
+- Penyelarasan istilah antarmuka dari *"plafon"* menjadi *"batas nabung"* serta penyempurnaan panduan unduh APK di `README.md`.
+
+[Unreleased]: https://github.com/Dzakiamriz22/Planora/compare/v3.3.0...HEAD
+[3.3.0]: https://github.com/Dzakiamriz22/Planora/compare/v3.2.0...v3.3.0
+[3.2.0]: https://github.com/Dzakiamriz22/Planora/compare/v3.1.0...v3.2.0
+[3.1.0]: https://github.com/Dzakiamriz22/Planora/compare/v2.2.0...v3.1.0
+[2.2.0]: https://github.com/Dzakiamriz22/Planora/compare/v2.1.0...v2.2.0
+[2.1.0]: https://github.com/Dzakiamriz22/Planora/releases/tag/v2.1.0
