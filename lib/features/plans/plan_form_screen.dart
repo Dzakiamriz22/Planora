@@ -6,13 +6,14 @@ import 'package:planora/core/calc/plan_percent_calc.dart';
 import 'package:planora/core/format/formatters.dart';
 import 'package:planora/core/notifications/reminder_service.dart';
 import 'package:planora/core/theme/app_theme.dart';
-import 'package:planora/core/theme/chart_tokens.dart';
 import 'package:planora/core/theme/planora_colors.dart';
+import 'package:planora/core/theme/planora_tokens.dart';
 import 'package:planora/data/db/app_database.dart';
 import 'package:planora/data/repositories/plan_repository.dart';
 import 'package:planora/data/repositories/settings_repository.dart';
 import 'package:planora/features/shared/planora_providers.dart';
 import 'package:planora/widgets/planora_charts.dart';
+import 'package:planora/widgets/planora_design_system.dart';
 import 'package:planora/widgets/planora_widgets.dart';
 import 'package:planora/widgets/rupiah_text_field.dart';
 
@@ -369,6 +370,7 @@ class _PlanFormScreenState extends ConsumerState<PlanFormScreen> {
     _ensureRowControllers(portfolios);
 
     final cs = Theme.of(context).colorScheme;
+    final tokens = context.planoraColors;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final isEdit = widget.planId != null;
 
@@ -396,19 +398,11 @@ class _PlanFormScreenState extends ConsumerState<PlanFormScreen> {
         .toList();
 
     final statusColor = isPas
-        ? (isDark ? PlanoraChartTokens.chartMoney : PlanoraColors.primary)
-        : (isOver100 ? PlanoraColors.danger : PlanoraColors.gold);
+        ? tokens.primary
+        : (isOver100 ? tokens.danger : tokens.goldAccent);
     final statusBg = isPas
-        ? (isDark
-            ? PlanoraColors.primary.withValues(alpha: 0.25)
-            : PlanoraColors.greenSoft)
-        : (isOver100
-            ? (isDark
-                ? PlanoraColors.danger.withValues(alpha: 0.25)
-                : PlanoraColors.dangerSoft)
-            : (isDark
-                ? PlanoraColors.gold.withValues(alpha: 0.22)
-                : PlanoraColors.noteYellowBg));
+        ? tokens.noteSuccessBg
+        : (isOver100 ? tokens.dangerSoft : tokens.noteWarningBg);
 
     final statusText = isPas
         ? 'Total 100% — pas dan siap dipakai'
@@ -609,6 +603,15 @@ class _PlanFormScreenState extends ConsumerState<PlanFormScreen> {
                           ],
                         ),
                       ),
+                      if (_inputMode == 'nominal') ...[
+                        const SizedBox(height: 6),
+                        Text(
+                          'Mode Nominal berfungsi sebagai kalkulator bantu — porsi persen tiap porto otomatis dihitung dari nominal yang kamu ketik.',
+                          style: PlanoraTypography.caption(
+                            color: tokens.inkMuted,
+                          ),
+                        ),
+                      ],
                       const SizedBox(height: 12),
                       PlanoraAllocationDonutChart(
                         slices: donutSlices,
@@ -670,6 +673,7 @@ class _PlanFormScreenState extends ConsumerState<PlanFormScreen> {
                         ),
                       const SizedBox(height: 8),
                       Container(
+                        key: const Key('plan_draft_feedback_box'),
                         width: double.infinity,
                         padding: const EdgeInsets.symmetric(
                           horizontal: 12,
@@ -677,69 +681,119 @@ class _PlanFormScreenState extends ConsumerState<PlanFormScreen> {
                         ),
                         decoration: BoxDecoration(
                           color: statusBg,
-                          borderRadius: BorderRadius.circular(12),
+                          borderRadius: PlanoraRadius.smRadius,
                           border: Border.all(
                             color: statusColor.withValues(alpha: 0.35),
                           ),
                         ),
-                        child: Row(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Icon(
-                              isPas
-                                  ? Icons.check_circle_outline
-                                  : Icons.info_outline_rounded,
-                              size: 18,
-                              color: statusColor,
-                            ),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: Text(
-                                statusText,
-                                style: AppTheme.manrope(
-                                  size: 12.5,
-                                  weight: FontWeight.w700,
+                            Row(
+                              children: [
+                                Icon(
+                                  isPas
+                                      ? Icons.check_circle_outline
+                                      : Icons.info_outline_rounded,
+                                  size: 18,
                                   color: statusColor,
-                                  tabular: true,
                                 ),
-                              ),
-                            ),
-                            if (!isPas) ...[
-                              const SizedBox(width: 6),
-                              TextButton(
-                                key: const Key('plan_autobalance_button'),
-                                onPressed: () =>
-                                    _confirmAutoBalance(portfolios),
-                                style: TextButton.styleFrom(
-                                  foregroundColor: statusColor,
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 8,
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    statusText,
+                                    style: AppTheme.manrope(
+                                      size: 12.5,
+                                      weight: FontWeight.w700,
+                                      color: statusColor,
+                                      tabular: true,
+                                    ),
                                   ),
                                 ),
-                                child: const Text('Pas-kan ke 100%'),
+                                if (!isPas) ...[
+                                  const SizedBox(width: 6),
+                                  TextButton(
+                                    key: const Key('plan_autobalance_button'),
+                                    onPressed: () =>
+                                        _confirmAutoBalance(portfolios),
+                                    style: TextButton.styleFrom(
+                                      foregroundColor: statusColor,
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 8,
+                                      ),
+                                    ),
+                                    child: const Text('Pas-kan ke 100%'),
+                                  ),
+                                ],
+                              ],
+                            ),
+                            if (!isPas) ...[
+                              const SizedBox(height: 4),
+                              Text(
+                                'Plan masih berstatus Draf dan tetap bisa disimpan. Lengkapi total porsi ke 100% atau tekan "Pas-kan ke 100%" agar Plan siap diaktifkan.',
+                                style: PlanoraTypography.caption(
+                                  color: tokens.inkSecondary,
+                                ),
                               ),
                             ],
                           ],
                         ),
                       ),
-                    ] else
+                      const SizedBox(height: 12),
                       PlanoraCard(
-                        child: Text(
-                          'Belum ada porto. Buat porto dulu untuk mengatur pembagian Plan.',
-                          style: AppTheme.manrope(
-                            size: 12.5,
-                            color: cs.onSurfaceVariant,
-                          ),
+                        key: const Key('plan_preview_card'),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Pratinjau Pembagian Sebelum Simpan',
+                              style: PlanoraTypography.cardTitle(
+                                color: tokens.inkPrimary,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              'Nominal turunan dari porsi persen saat Plan ini berlaku.',
+                              style: PlanoraTypography.caption(
+                                color: tokens.inkMuted,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            for (var i = 0; i < portfolios.length; i++) ...[
+                              if (i > 0) const Divider(),
+                              PlanoraKeyValueRow(
+                                label:
+                                    '${portfolios[i].name} (${PlanPercentCalc.formatX100(_shareX100[portfolios[i].id] ?? 0)})',
+                                value: AppFormatters.rupiah(
+                                  derived[portfolios[i].id] ?? 0,
+                                ),
+                                verticalPadding: 6,
+                              ),
+                            ],
+                            const Divider(),
+                            PlanoraKeyValueRow(
+                              label: 'Total Plan per bulan',
+                              value: '${AppFormatters.rupiah(totalPlan)}/bln',
+                              valueColor: tokens.primary,
+                              verticalPadding: 6,
+                            ),
+                          ],
                         ),
+                      ),
+                    ] else
+                      PlanoraEmptyState(
+                        icon: Icons.account_balance_wallet_outlined,
+                        title: 'Belum ada portofolio',
+                        nextStep:
+                            'Buat portofolio terlebih dahulu agar kamu bisa membagi porsi Plan bulanan.',
                       ),
                     if (_validationError != null) ...[
                       const SizedBox(height: 8),
-                      Text(
-                        _validationError!,
-                        style: AppTheme.manrope(
-                          size: 12,
-                          weight: FontWeight.w700,
-                          color: PlanoraColors.danger,
-                        ),
+                      PlanoraErrorState(
+                        title: 'Plan belum bisa disimpan',
+                        whatHappened: _validationError!,
+                        howToFix:
+                            'Periksa kembali nama Plan, total dana bulanan, dan porsi tiap portofolio.',
                       ),
                     ],
                   ],

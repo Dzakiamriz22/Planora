@@ -6,10 +6,12 @@ import 'package:planora/core/format/formatters.dart';
 import 'package:planora/core/notifications/reminder_service.dart';
 import 'package:planora/core/theme/app_theme.dart';
 import 'package:planora/core/theme/planora_colors.dart';
+import 'package:planora/core/theme/planora_tokens.dart';
 import 'package:planora/data/db/app_database.dart';
 import 'package:planora/data/repositories/plan_repository.dart';
 import 'package:planora/data/repositories/settings_repository.dart';
 import 'package:planora/features/shared/planora_providers.dart';
+import 'package:planora/widgets/planora_design_system.dart';
 import 'package:planora/widgets/planora_widgets.dart';
 
 class PlansScreen extends ConsumerWidget {
@@ -194,6 +196,7 @@ class PlansScreen extends ConsumerWidget {
     final portfolios = ref.watch(portfoliosStreamProvider).value ?? const [];
     final summary = ref.watch(financialSummaryProvider);
     final cs = Theme.of(context).colorScheme;
+    final tokens = context.planoraColors;
 
     final activePlan = plans.where((p) => p.plan.isActive).firstOrNull;
     final canCreateBalanced =
@@ -202,7 +205,7 @@ class PlansScreen extends ConsumerWidget {
     return Scaffold(
       body: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 10, 16, 28),
+          padding: PlanoraSpacing.pagePadding,
           children: [
             Row(
               children: [
@@ -212,17 +215,14 @@ class PlansScreen extends ConsumerWidget {
                     children: [
                       Text(
                         'Plan',
-                        style: AppTheme.sora(
-                          size: 21,
-                          weight: FontWeight.w700,
-                          color: cs.onSurface,
+                        style: PlanoraTypography.appBarTitle(
+                          color: tokens.inkPrimary,
                         ),
                       ),
                       Text(
-                        'Pembagian setoran bulan ini',
-                        style: AppTheme.manrope(
-                          size: 12.5,
-                          color: cs.onSurfaceVariant,
+                        'Pembagian setoran bulan ini berbasis persen',
+                        style: PlanoraTypography.caption(
+                          color: tokens.inkMuted,
                         ),
                       ),
                     ],
@@ -236,61 +236,39 @@ class PlansScreen extends ConsumerWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: PlanoraSpacing.sm),
             if (plans.isEmpty) ...[
-              PlanoraCard(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text(
-                      'Belum ada Plan',
-                      style: AppTheme.manrope(
-                        size: 15,
-                        weight: FontWeight.w800,
-                        color: cs.onSurface,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      'Plan membagi total uang tabungan bulananmu ke tiap porto memakai persen. Kalau gaji berubah, cukup ganti totalnya tanpa atur ulang satu per satu.',
-                      style: AppTheme.manrope(
-                        size: 12.5,
-                        color: cs.onSurfaceVariant,
-                        height: 1.45,
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-                    if (portfolios.isEmpty)
-                      FilledButton(
-                        onPressed: () => context.push('/portfolios/new'),
-                        child: const Text('Buat Porto Pertama'),
-                      )
-                    else ...[
-                      FilledButton(
-                        onPressed: canCreateBalanced
-                            ? () => _createBalancedPlan(context, ref)
-                            : null,
-                        child: const Text('Buat Plan Seimbang'),
-                      ),
-                      if (!canCreateBalanced) ...[
-                        const SizedBox(height: 6),
-                        Text(
-                          'Atur gaji dan biaya hidup di Pengaturan agar bisa membuat Plan Seimbang otomatis.',
-                          style: AppTheme.manrope(
-                            size: 12,
-                            color: cs.onSurfaceVariant,
-                          ),
-                        ),
-                      ],
-                      const SizedBox(height: 8),
-                      OutlinedButton(
-                        onPressed: () => context.push('/plans/new'),
-                        child: const Text('+ Buat Plan Baru'),
-                      ),
-                    ],
-                  ],
-                ),
+              PlanoraEmptyState(
+                icon: Icons.checklist_rounded,
+                title: 'Belum ada Plan',
+                nextStep:
+                    'Plan membagi total dana tabungan bulananmu ke tiap porto memakai persen. Kalau gaji berubah, cukup ganti totalnya tanpa atur ulang satu per satu.',
+                actionLabel: portfolios.isEmpty
+                    ? 'Buat Porto Pertama'
+                    : (canCreateBalanced
+                        ? 'Buat Plan Seimbang'
+                        : '+ Buat Plan Baru'),
+                onAction: portfolios.isEmpty
+                    ? () => context.push('/portfolios/new')
+                    : (canCreateBalanced
+                        ? () => _createBalancedPlan(context, ref)
+                        : () => context.push('/plans/new')),
               ),
+              if (portfolios.isNotEmpty && canCreateBalanced) ...[
+                const SizedBox(height: PlanoraSpacing.xs),
+                PlanoraSecondaryButton(
+                  label: '+ Buat Plan Baru',
+                  onPressed: () => context.push('/plans/new'),
+                ),
+              ],
+              if (portfolios.isNotEmpty && !canCreateBalanced) ...[
+                const SizedBox(height: PlanoraSpacing.xs),
+                Text(
+                  'Atur gaji dan biaya hidup di Pengaturan agar bisa membuat Plan Seimbang otomatis.',
+                  textAlign: TextAlign.center,
+                  style: PlanoraTypography.caption(color: tokens.inkMuted),
+                ),
+              ],
             ] else ...[
               PlanoraNoteBox(
                 child: RichText(

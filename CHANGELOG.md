@@ -7,6 +7,10 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/), dan p
 ## [Unreleased]
 
 ### Added
+- **Redesign Plan v3.5 (PR 4):**
+  - Menyelaraskan daftar Plan (`PlansScreen`) dan editor Plan (`PlanFormScreen`) dengan Design System PR 1 (`PlanoraTypography`, `PlanoraSemanticColors`, `PlanoraEmptyState`, `PlanoraErrorState`).
+  - Memperjelas status **Draf** di tempat saat total porsi belum 100% beserta panduan cara menyelesaikannya dan tombol *Pas-kan ke 100%*, menegaskan mode *Rp Nominal* sebagai kalkulator bantu, serta menambahkan kartu **Pratinjau Pembagian Sebelum Simpan**.
+  - Pengujian editor Plan & pratinjau di `test/widgets/v35_plan_test.dart`.
 - **Redesign Portofolio v3.5 (PR 3):**
   - Menyelaraskan daftar Portofolio (`PortfoliosScreen`) dengan Design System PR 1 (progress bar konsisten, empty/error state berpanduan, estimasi utama berbasis rata-rata setoran 3 bulan + kalimat asumsi Bab 8 terbaca sekilas).
   - Menyatukan proyeksi di `PortfolioDetailScreen` menjadi **Satu Bahasa Proyeksi (Bab 8)**: menghapus baris estimasi berbasis return yang sebelumnya bertentangan dengan proyeksi laju 3 bulan, memberi label eksplisit *Simulasi* pada kalkulator return di sheet *Atur Target*, dan mengunci **Catat Setoran** sebagai satu-satunya primary action.
