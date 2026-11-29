@@ -7,6 +7,10 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/), dan p
 ## [Unreleased]
 
 ### Added
+- **Redesign Arus Kas v3.5 (PR 5):**
+  - Menonjolkan **Sisa Kas Bulan Ini** (`Pemasukan aktual − Pengeluaran − Setoran ke portofolio`) di bagian atas kartu ringkasan memakai skala nominal PR 1.
+  - Menyelaraskan status budget (`On Track` / `Hati-hati` / `Over Budget`), progress bar, grafik *Pengeluaran per Kategori* & *Pengeluaran 6 Bulan vs Budget* (`PlanoraMinimalChartCard`), serta `PlanoraEmptyState` dengan token terang/gelap PR 1 tanpa mengubah aturan anti-dobel atau rumus `CashFlowCalc`.
+  - Pengujian ringkasan Sisa Kas & status budget mode gelap di `test/widgets/v35_arus_kas_test.dart`.
 - **Redesign Plan v3.5 (PR 4):**
   - Menyelaraskan daftar Plan (`PlansScreen`) dan editor Plan (`PlanFormScreen`) dengan Design System PR 1 (`PlanoraTypography`, `PlanoraSemanticColors`, `PlanoraEmptyState`, `PlanoraErrorState`).
   - Memperjelas status **Draf** di tempat saat total porsi belum 100% beserta panduan cara menyelesaikannya dan tombol *Pas-kan ke 100%*, menegaskan mode *Rp Nominal* sebagai kalkulator bantu, serta menambahkan kartu **Pratinjau Pembagian Sebelum Simpan**.

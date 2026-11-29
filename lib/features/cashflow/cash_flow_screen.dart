@@ -8,11 +8,13 @@ import 'package:planora/core/format/formatters.dart';
 import 'package:planora/core/theme/app_theme.dart';
 import 'package:planora/core/theme/chart_tokens.dart';
 import 'package:planora/core/theme/planora_colors.dart';
+import 'package:planora/core/theme/planora_tokens.dart';
 import 'package:planora/data/db/app_database.dart';
 import 'package:planora/data/repositories/cash_flow_repository.dart';
 import 'package:planora/features/cashflow/cash_flow_entry_sheet.dart';
 import 'package:planora/features/shared/planora_providers.dart';
 import 'package:planora/widgets/planora_charts.dart';
+import 'package:planora/widgets/planora_design_system.dart';
 import 'package:planora/widgets/planora_widgets.dart';
 
 class CashFlowScreen extends ConsumerStatefulWidget {
@@ -50,6 +52,7 @@ class _CashFlowScreenState extends ConsumerState<CashFlowScreen> {
         ref.watch(cashFlowTransactionsStreamProvider).value ?? const [];
     final rawTxById = {for (final t in rawTxs) t.id: t};
     final cs = Theme.of(context).colorScheme;
+    final tokens = context.planoraColors;
 
     final budgetPill = switch (summary.budgetStatus) {
       ExpenseBudgetStatus.noBudget => PlanoraPill.gray('Budget belum diatur'),
@@ -73,8 +76,8 @@ class _CashFlowScreenState extends ConsumerState<CashFlowScreen> {
       floatingActionButton: FloatingActionButton.extended(
         key: const Key('cashflow_fab_add'),
         onPressed: () => showCashFlowEntrySheet(context),
-        backgroundColor: PlanoraColors.primary,
-        foregroundColor: Colors.white,
+        backgroundColor: tokens.primary,
+        foregroundColor: tokens.onPrimary,
         icon: const Icon(Icons.add),
         label: const Text('Catat'),
       ),
@@ -90,17 +93,14 @@ class _CashFlowScreenState extends ConsumerState<CashFlowScreen> {
                     children: [
                       Text(
                         'Arus Kas',
-                        style: AppTheme.sora(
-                          size: 21,
-                          weight: FontWeight.w700,
-                          color: cs.onSurface,
+                        style: PlanoraTypography.appBarTitle(
+                          color: tokens.inkPrimary,
                         ),
                       ),
                       Text(
                         'Pemasukan dan pengeluaran harian',
-                        style: AppTheme.manrope(
-                          size: 12.5,
-                          color: cs.onSurfaceVariant,
+                        style: PlanoraTypography.caption(
+                          color: tokens.inkMuted,
                         ),
                       ),
                     ],
@@ -125,11 +125,7 @@ class _CashFlowScreenState extends ConsumerState<CashFlowScreen> {
                 ),
                 Text(
                   AppFormatters.monthYear(_selectedMonth),
-                  style: AppTheme.manrope(
-                    size: 14,
-                    weight: FontWeight.w800,
-                    color: cs.onSurface,
-                  ),
+                  style: PlanoraTypography.cardTitle(color: tokens.inkPrimary),
                 ),
                 IconButton(
                   onPressed: () => _shiftMonth(1),
@@ -137,43 +133,53 @@ class _CashFlowScreenState extends ConsumerState<CashFlowScreen> {
                 ),
               ],
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: PlanoraSpacing.xs),
 
-            // Kartu Ringkasan Bulanan
+            // Kartu Ringkasan Bulanan (Sisa Kas menonjol — Bab 6.4)
             PlanoraCard(
               key: const Key('cashflow_summary_card'),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'RINGKASAN BULAN INI',
-                    style: AppTheme.uppercaseLabel(color: cs.onSurfaceVariant),
+                    'SISA KAS BULAN INI',
+                    style: PlanoraTypography.microLabel(
+                      color: tokens.inkMuted,
+                    ),
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: PlanoraSpacing.xxs),
+                  Text(
+                    AppFormatters.rupiah(summary.remainingCash),
+                    key: const Key('cashflow_remaining_hero'),
+                    style: PlanoraTypography.nominalLarge(
+                      color: summary.remainingCash < 0
+                          ? tokens.danger
+                          : tokens.primary,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    'Pemasukan aktual − Pengeluaran − Setoran ke portofolio',
+                    style: PlanoraTypography.caption(color: tokens.inkMuted),
+                  ),
+                  const SizedBox(height: PlanoraSpacing.sm),
+                  const Divider(),
+                  const SizedBox(height: PlanoraSpacing.xxs),
                   PlanoraKeyValueRow(
                     label: 'Pemasukan aktual',
                     value: AppFormatters.rupiah(summary.incomeActual),
-                    valueColor: PlanoraColors.primary,
+                    valueColor: tokens.primary,
                     verticalPadding: 4,
                   ),
                   PlanoraKeyValueRow(
                     label: 'Pengeluaran',
                     value: AppFormatters.rupiah(summary.expenseActual),
-                    valueColor: PlanoraColors.danger,
+                    valueColor: tokens.danger,
                     verticalPadding: 4,
                   ),
                   PlanoraKeyValueRow(
                     label: 'Setoran ke portofolio',
                     value: AppFormatters.rupiah(summary.portfolioDeposits),
-                    verticalPadding: 4,
-                  ),
-                  const Divider(height: 14),
-                  PlanoraKeyValueRow(
-                    label: 'Sisa kas bulan ini',
-                    value: AppFormatters.rupiah(summary.remainingCash),
-                    valueColor: summary.remainingCash < 0
-                        ? PlanoraColors.danger
-                        : cs.primary,
                     verticalPadding: 4,
                   ),
                 ],
@@ -188,19 +194,17 @@ class _CashFlowScreenState extends ConsumerState<CashFlowScreen> {
                   key: const Key('cashflow_income_advice'),
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.lightbulb_outline_rounded,
                       size: 18,
-                      color: PlanoraColors.primary,
+                      color: tokens.primary,
                     ),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
                         summary.incomeAdviceMessage!,
-                        style: AppTheme.manrope(
-                          size: 12,
-                          color: cs.onSurfaceVariant,
-                          height: 1.4,
+                        style: PlanoraTypography.caption(
+                          color: tokens.inkSecondary,
                         ),
                       ),
                     ),
@@ -209,7 +213,7 @@ class _CashFlowScreenState extends ConsumerState<CashFlowScreen> {
               ),
             ],
 
-            const SizedBox(height: 12),
+            const SizedBox(height: PlanoraSpacing.sm),
 
             // Kartu Budget Pengeluaran
             PlanoraCard(
@@ -222,24 +226,19 @@ class _CashFlowScreenState extends ConsumerState<CashFlowScreen> {
                       Expanded(
                         child: Text(
                           'Budget Pengeluaran',
-                          style: AppTheme.manrope(
-                            size: 13.5,
-                            weight: FontWeight.w800,
-                            color: cs.onSurface,
+                          style: PlanoraTypography.cardTitle(
+                            color: tokens.inkPrimary,
                           ),
                         ),
                       ),
                       budgetPill,
                     ],
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: PlanoraSpacing.xs),
                   if (summary.budgetAmount == null) ...[
                     Text(
                       'Atur biaya hidup di Pengaturan untuk memantau batas pengeluaran bulanan.',
-                      style: AppTheme.manrope(
-                        size: 12,
-                        color: cs.onSurfaceVariant,
-                      ),
+                      style: PlanoraTypography.caption(color: tokens.inkMuted),
                     ),
                     const SizedBox(height: 10),
                     OutlinedButton(
@@ -253,33 +252,30 @@ class _CashFlowScreenState extends ConsumerState<CashFlowScreen> {
                       children: [
                         Text(
                           '${summary.budgetSourceLabel}: ${AppFormatters.rupiah(summary.budgetAmount!)}',
-                          style: AppTheme.manrope(
-                            size: 12,
-                            color: cs.onSurfaceVariant,
-                            tabular: true,
+                          style: PlanoraTypography.caption(
+                            color: tokens.inkMuted,
                           ),
                         ),
                         Text(
                           PlanoraV22Calc.formatPercent(summary.budgetUsagePct),
-                          style: AppTheme.manrope(
-                            size: 12.5,
-                            weight: FontWeight.w800,
+                          style: PlanoraTypography.nominalSmall(
                             color: summary.budgetStatus ==
                                     ExpenseBudgetStatus.overBudget
-                                ? PlanoraColors.danger
-                                : cs.onSurface,
-                            tabular: true,
+                                ? tokens.danger
+                                : tokens.inkPrimary,
                           ),
                         ),
                       ],
                     ),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: PlanoraSpacing.xs),
                     PlanoraProgressBar(
                       value: (summary.budgetUsagePct / 100.0).clamp(0.0, 1.0),
-                      color: switch (summary.budgetStatus) {
-                        ExpenseBudgetStatus.overBudget => PlanoraColors.danger,
-                        ExpenseBudgetStatus.warning => PlanoraColors.gold,
-                        _ => PlanoraColors.primary,
+                      status: switch (summary.budgetStatus) {
+                        ExpenseBudgetStatus.overBudget =>
+                          PlanoraProgressStatus.danger,
+                        ExpenseBudgetStatus.warning =>
+                          PlanoraProgressStatus.warning,
+                        _ => PlanoraProgressStatus.normal,
                       },
                       height: 8,
                     ),
@@ -288,13 +284,11 @@ class _CashFlowScreenState extends ConsumerState<CashFlowScreen> {
                       summary.remainingBudget! >= 0
                           ? 'Sisa budget ${AppFormatters.rupiah(summary.remainingBudget!)}'
                           : 'Melebihi budget ${AppFormatters.rupiah(summary.remainingBudget!.abs())}',
-                      style: AppTheme.manrope(
-                        size: 12,
-                        weight: FontWeight.w700,
+                      style: PlanoraTypography.caption(
                         color: summary.remainingBudget! < 0
-                            ? PlanoraColors.danger
-                            : cs.onSurfaceVariant,
-                        tabular: true,
+                            ? tokens.danger
+                            : tokens.inkMuted,
+                        weight: FontWeight.w700,
                       ),
                     ),
                   ],
@@ -303,31 +297,27 @@ class _CashFlowScreenState extends ConsumerState<CashFlowScreen> {
             ),
 
             if (summary.expenseActual > 0) ...[
-              const SizedBox(height: 12),
-              PlanoraCard(
-                child: Column(
+              const SizedBox(height: PlanoraSpacing.sm),
+              PlanoraMinimalChartCard(
+                title: 'Pengeluaran per Kategori',
+                subtitle: 'Sebaran pengeluaran aktual bulan ini',
+                chart: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      'Pengeluaran per Kategori',
-                      style: AppTheme.manrope(
-                        size: 13.5,
-                        weight: FontWeight.w800,
-                        color: cs.onSurface,
-                      ),
-                    ),
-                    const SizedBox(height: 10),
                     PlanoraAllocationDonutChart(
                       slices: expenseDonutSlices,
                       centerLabel: 'Keluar',
-                      centerValue:
-                          PlanoraChartTokens.compactRupiah(summary.expenseActual),
+                      centerValue: PlanoraChartTokens.compactRupiah(
+                        summary.expenseActual,
+                      ),
                       mini: true,
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: PlanoraSpacing.sm),
                     Text(
                       'RINGKASAN MINGGUAN',
-                      style: AppTheme.uppercaseLabel(color: cs.onSurfaceVariant),
+                      style: PlanoraTypography.microLabel(
+                        color: tokens.inkMuted,
+                      ),
                     ),
                     const SizedBox(height: 6),
                     Row(
@@ -338,9 +328,8 @@ class _CashFlowScreenState extends ConsumerState<CashFlowScreen> {
                               children: [
                                 Text(
                                   'M${w + 1}',
-                                  style: AppTheme.manrope(
-                                    size: 10.5,
-                                    color: cs.onSurfaceVariant,
+                                  style: PlanoraTypography.chipLabel(
+                                    color: tokens.inkMuted,
                                   ),
                                 ),
                                 const SizedBox(height: 2),
@@ -352,11 +341,8 @@ class _CashFlowScreenState extends ConsumerState<CashFlowScreen> {
                                       : '-',
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: AppTheme.manrope(
-                                    size: 10.5,
-                                    weight: FontWeight.w700,
-                                    color: cs.onSurface,
-                                    tabular: true,
+                                  style: PlanoraTypography.chipLabel(
+                                    color: tokens.inkPrimary,
                                   ),
                                 ),
                               ],
@@ -370,65 +356,27 @@ class _CashFlowScreenState extends ConsumerState<CashFlowScreen> {
             ],
 
             if (bars6m.any((b) => b.expenseTotal > 0)) ...[
-              const SizedBox(height: 12),
-              PlanoraCard(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Pengeluaran 6 Bulan vs Budget',
-                      style: AppTheme.manrope(
-                        size: 13.5,
-                        weight: FontWeight.w800,
-                        color: cs.onSurface,
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    _CashFlowSixMonthBarChart(bars: bars6m),
-                  ],
-                ),
+              const SizedBox(height: PlanoraSpacing.sm),
+              PlanoraMinimalChartCard(
+                title: 'Pengeluaran 6 Bulan vs Budget',
+                subtitle: 'Perbandingan total pengeluaran bulanan terhadap batas',
+                chart: _CashFlowSixMonthBarChart(bars: bars6m),
               ),
             ],
 
             const SizedBox(height: 14),
             Text(
               'RIWAYAT TRANSAKSI',
-              style: AppTheme.uppercaseLabel(color: cs.onSurfaceVariant),
+              style: PlanoraTypography.microLabel(color: tokens.inkMuted),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: PlanoraSpacing.xs),
 
             if (summary.dayGroups.isEmpty)
-              PlanoraCard(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 16),
-                  child: Column(
-                    children: [
-                      Icon(
-                        Icons.swap_vert_rounded,
-                        size: 36,
-                        color: cs.onSurfaceVariant,
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        'Belum ada transaksi di bulan ini',
-                        style: AppTheme.manrope(
-                          size: 13.5,
-                          weight: FontWeight.w700,
-                          color: cs.onSurface,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        'Tekan tombol Catat untuk mencatat pemasukan atau pengeluaran.',
-                        textAlign: TextAlign.center,
-                        style: AppTheme.manrope(
-                          size: 12,
-                          color: cs.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+              PlanoraEmptyState(
+                icon: Icons.swap_vert_rounded,
+                title: 'Belum ada transaksi di bulan ini',
+                nextStep:
+                    'Tekan tombol Catat untuk mencatat pemasukan atau pengeluaran dalam maksimal 3 ketukan.',
               )
             else
               for (final group in summary.dayGroups) ...[
@@ -506,8 +454,8 @@ class _CashFlowScreenState extends ConsumerState<CashFlowScreen> {
                               size: 13,
                               weight: FontWeight.w800,
                               color: group.items[i].isIncome
-                                  ? PlanoraColors.primary
-                                  : PlanoraColors.danger,
+                                  ? tokens.primary
+                                  : tokens.danger,
                               tabular: true,
                             ),
                           ),
@@ -539,6 +487,7 @@ class _CashFlowSixMonthBarChart extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
+    final tokens = context.planoraColors;
     final budget = bars.last.budget;
     var maxVal = bars.map((b) => b.expenseTotal).reduce((a, b) => a > b ? a : b);
     if (budget != null && budget > maxVal) maxVal = budget;
@@ -564,7 +513,7 @@ class _CashFlowSixMonthBarChart extends StatelessWidget {
                   horizontalLines: [
                     HorizontalLine(
                       y: budget.toDouble(),
-                      color: PlanoraColors.gold,
+                      color: tokens.goldAccent,
                       strokeWidth: 1.5,
                       dashArray: [5, 4],
                     ),
@@ -629,8 +578,8 @@ class _CashFlowSixMonthBarChart extends StatelessWidget {
                       top: Radius.circular(6),
                     ),
                     color: (budget != null && bars[i].expenseTotal >= budget)
-                        ? PlanoraColors.danger
-                        : PlanoraColors.primary,
+                        ? tokens.danger
+                        : tokens.primary,
                   ),
                 ],
               ),
