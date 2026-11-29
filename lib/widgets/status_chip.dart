@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:planora/core/calc/planora_calc.dart';
-import 'package:planora/core/theme/app_theme.dart';
+import 'package:planora/core/theme/planora_tokens.dart';
 
 class StatusChip extends StatelessWidget {
   const StatusChip({super.key, required this.status});
@@ -9,30 +9,26 @@ class StatusChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final tokens = context.planoraColors;
     final (label, color) = switch (status) {
-      GoalTrackStatus.achieved => ('Tercapai', AppTheme.success),
-      GoalTrackStatus.onTrack => ('Di jalur', AppTheme.success),
-      GoalTrackStatus.behind => ('Kurang', AppTheme.warning),
-      GoalTrackStatus.overdue => ('Terlambat', AppTheme.danger),
-      GoalTrackStatus.flexible => ('Fleksibel', AppTheme.textSecondary),
-      GoalTrackStatus.noTarget => ('Rutin', AppTheme.bankGreenLight),
+      GoalTrackStatus.achieved => ('Tercapai', tokens.greenAccent),
+      GoalTrackStatus.onTrack => ('Di jalur', tokens.greenAccent),
+      GoalTrackStatus.behind => ('Kurang', tokens.goldAccent),
+      GoalTrackStatus.overdue => ('Terlambat', tokens.danger),
+      GoalTrackStatus.flexible => ('Fleksibel', tokens.inkMuted),
+      GoalTrackStatus.noTarget => ('Rutin', tokens.primary),
     };
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(20),
+        color: color.withValues(alpha: 0.14),
+        borderRadius: PlanoraRadius.pillRadius,
       ),
       child: Text(
         label,
-        style: TextStyle(
-          fontSize: 12,
-          fontWeight: FontWeight.w700,
-          color: color,
-        ),
+        style: PlanoraTypography.chipLabel(color: color),
       ),
     );
   }
 }
-

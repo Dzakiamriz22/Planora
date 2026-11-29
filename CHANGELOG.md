@@ -7,6 +7,10 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/), dan p
 ## [Unreleased]
 
 ### Added
+- **Design System v3.5 (PR 1):**
+  - Token terpusat di `lib/core/theme/planora_tokens.dart` (`PlanoraSpacing`, `PlanoraRadius`, `PlanoraTypography`, dan `PlanoraSemanticColors` sebagai `ThemeExtension` terang → gelap berbasis palet hijau Planora `#0B4A34` yang terkunci).
+  - Komponen reusable baru di `lib/widgets/planora_design_system.dart`: `PlanoraPrimaryButton`, `PlanoraSecondaryButton`, `PlanoraBottomSheetContainer`/`showPlanoraBottomSheet`, `PlanoraEmptyState`, `PlanoraErrorState`, `PlanoraMinimalChartCard`, dan `PlanoraProgressStatus`.
+  - Pengujian token warna, tipografi, dan komponen terang/gelap di `test/widgets/v35_design_system_test.dart`.
 - Fondasi proses engineering (v3.4):
   - `CHANGELOG.md` dengan rekonstruksi riwayat `v2.1.0`–`v3.3.0`, errata `v3.1.0`, dan catatan `v3.2.0`.
   - `CONTRIBUTING.md` yang mendokumentasikan strategi branching, Conventional Commits, dan alur rilis.
