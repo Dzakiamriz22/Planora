@@ -7,6 +7,10 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/), dan p
 ## [Unreleased]
 
 ### Added
+- **Redesign Portofolio v3.5 (PR 3):**
+  - Menyelaraskan daftar Portofolio (`PortfoliosScreen`) dengan Design System PR 1 (progress bar konsisten, empty/error state berpanduan, estimasi utama berbasis rata-rata setoran 3 bulan + kalimat asumsi Bab 8 terbaca sekilas).
+  - Menyatukan proyeksi di `PortfolioDetailScreen` menjadi **Satu Bahasa Proyeksi (Bab 8)**: menghapus baris estimasi berbasis return yang sebelumnya bertentangan dengan proyeksi laju 3 bulan, memberi label eksplisit *Simulasi* pada kalkulator return di sheet *Atur Target*, dan mengunci **Catat Setoran** sebagai satu-satunya primary action.
+  - Pengujian daftar & detail Portofolio di `test/widgets/v35_portofolio_test.dart`.
 - **Redesign Beranda v3.5 (PR 2):**
   - Menyusun ulang hierarki Beranda sesuai Master Plan Bab 6.1: Ringkasan Saldo & Mode Privasi → Status Bulan Ini → Quick Actions (maksimal 1 primary action *Catat Setoran*) → Kartu Arus Kas Ringkas → Komposisi Global Ringkas → Grafik Tren Saldo minimal.
   - Menerapkan **Satu Bahasa Proyeksi (Bab 8)**: menampilkan satu estimasi utama berbasis rata-rata setoran 3 bulan terakhir beserta kalimat asumsi transparan, tanpa kartu proyeksi kedua yang bertentangan dan tanpa perhitungan asumsi return di Beranda.
