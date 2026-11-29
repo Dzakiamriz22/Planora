@@ -5,7 +5,7 @@ import 'package:planora/core/calc/stock_lot_calc.dart';
 import 'package:planora/core/format/formatters.dart';
 import 'package:planora/core/theme/app_theme.dart';
 import 'package:planora/core/theme/chart_tokens.dart';
-import 'package:planora/core/theme/planora_colors.dart';
+import 'package:planora/core/theme/planora_tokens.dart';
 import 'package:planora/widgets/planora_charts.dart';
 import 'package:planora/widgets/planora_widgets.dart';
 
@@ -427,7 +427,7 @@ class _GlobalInstrumentRow extends StatelessWidget {
                 style: AppTheme.manrope(
                   size: 11,
                   weight: FontWeight.w700,
-                  color: PlanoraColors.gold,
+                  color: context.planoraColors.goldAccent,
                 ),
               ),
             ],

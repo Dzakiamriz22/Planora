@@ -7,6 +7,11 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/), dan p
 ## [Unreleased]
 
 ### Added
+- **Redesign Beranda v3.5 (PR 2):**
+  - Menyusun ulang hierarki Beranda sesuai Master Plan Bab 6.1: Ringkasan Saldo & Mode Privasi → Status Bulan Ini → Quick Actions (maksimal 1 primary action *Catat Setoran*) → Kartu Arus Kas Ringkas → Komposisi Global Ringkas → Grafik Tren Saldo minimal.
+  - Menerapkan **Satu Bahasa Proyeksi (Bab 8)**: menampilkan satu estimasi utama berbasis rata-rata setoran 3 bulan terakhir beserta kalimat asumsi transparan, tanpa kartu proyeksi kedua yang bertentangan dan tanpa perhitungan asumsi return di Beranda.
+  - Membuang kartu dekoratif (*Catatan Hari Ini* dan metrik duplikat), serta menyiapkan slot placeholder Insight Pintar nonaktif (khusus branch, tidak tampil ke pengguna sampai PR 7).
+  - Pengujian hierarki Beranda & satu bahasa proyeksi di `test/widgets/v35_beranda_test.dart`.
 - **Design System v3.5 (PR 1):**
   - Token terpusat di `lib/core/theme/planora_tokens.dart` (`PlanoraSpacing`, `PlanoraRadius`, `PlanoraTypography`, dan `PlanoraSemanticColors` sebagai `ThemeExtension` terang → gelap berbasis palet hijau Planora `#0B4A34` yang terkunci).
   - Komponen reusable baru di `lib/widgets/planora_design_system.dart`: `PlanoraPrimaryButton`, `PlanoraSecondaryButton`, `PlanoraBottomSheetContainer`/`showPlanoraBottomSheet`, `PlanoraEmptyState`, `PlanoraErrorState`, `PlanoraMinimalChartCard`, dan `PlanoraProgressStatus`.
