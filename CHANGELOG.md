@@ -7,6 +7,10 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/), dan p
 ## [Unreleased]
 
 ### Added
+- **Redesign Pengaturan v3.5 (PR 6):**
+  - Mengelompokkan ulang `SettingsScreen` ke 6 grup topik sesuai Master Plan Bab 6.5: **Profil Keuangan**, **Privasi**, **Pengingat**, **Cadangan**, **Tampilan** (termasuk pemilih tema `Sistem` / `Terang` / `Gelap` berbasis token PR 1), dan **Tentang**.
+  - Menambahkan keterangan akibat dalam bahasa awam di setiap baris pengaturan, mempertahankan konfirmasi ganda reset & format ekspor/impor JSON utuh, serta menyiapkan slot struktur nonaktif untuk saklar Insight Pintar (PR 7).
+  - Pengujian pengelompokan 6 topik & perubahan tema gelap di `test/widgets/v35_pengaturan_test.dart`.
 - **Redesign Arus Kas v3.5 (PR 5):**
   - Menonjolkan **Sisa Kas Bulan Ini** (`Pemasukan aktual − Pengeluaran − Setoran ke portofolio`) di bagian atas kartu ringkasan memakai skala nominal PR 1.
   - Menyelaraskan status budget (`On Track` / `Hati-hati` / `Over Budget`), progress bar, grafik *Pengeluaran per Kategori* & *Pengeluaran 6 Bulan vs Budget* (`PlanoraMinimalChartCard`), serta `PlanoraEmptyState` dengan token terang/gelap PR 1 tanpa mengubah aturan anti-dobel atau rumus `CashFlowCalc`.

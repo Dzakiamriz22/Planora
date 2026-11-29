@@ -13,9 +13,12 @@ import 'package:planora/core/format/formatters.dart';
 import 'package:planora/core/notifications/reminder_service.dart';
 import 'package:planora/core/theme/app_theme.dart';
 import 'package:planora/core/theme/planora_colors.dart';
+import 'package:planora/core/theme/planora_tokens.dart';
 import 'package:planora/data/db/app_database.dart';
+import 'package:planora/data/repositories/profile_repository.dart';
 import 'package:planora/data/repositories/settings_repository.dart';
 import 'package:planora/features/shared/planora_providers.dart';
+import 'package:planora/widgets/planora_design_system.dart';
 import 'package:planora/widgets/planora_logo.dart';
 import 'package:planora/widgets/planora_widgets.dart';
 import 'package:planora/widgets/rupiah_text_field.dart';
@@ -803,19 +806,44 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     }
   }
 
+  Widget _sectionHeader(BuildContext context, String label) {
+    return Padding(
+      padding: const EdgeInsets.only(left: 2, bottom: 6),
+      child: Text(
+        label,
+        style: PlanoraTypography.microLabel(
+          color: context.planoraColors.inkMuted,
+        ),
+      ),
+    );
+  }
+
+  /// Slot struktur untuk saklar Insight Pintar (diisi di PR 7; nonaktif di PR 6).
+  Widget _insightPintarSettingsSlot() => const SizedBox.shrink();
+
   @override
   Widget build(BuildContext context) {
     final settingsAsync = ref.watch(settingsStreamProvider);
     ref.watch(hideAmountsProvider);
     final profile = ref.watch(userProfileStreamProvider).value;
     final refs = ref.watch(priceReferencesStreamProvider).value ?? const [];
-    final cs = Theme.of(context).colorScheme;
+    final tokens = context.planoraColors;
 
     return Scaffold(
       body: SafeArea(
         child: settingsAsync.when(
           loading: () => const Center(child: CircularProgressIndicator()),
-          error: (e, _) => Center(child: Text('Gagal memuat pengaturan: $e')),
+          error: (e, _) => Padding(
+            padding: PlanoraSpacing.pagePadding,
+            child: Center(
+              child: PlanoraErrorState(
+                title: 'Pengaturan gagal dimuat',
+                whatHappened: 'Terjadi kendala saat membaca pengaturan lokal ($e).',
+                howToFix:
+                    'Tutup lalu buka ulang aplikasi. Data tetap tersimpan lokal di perangkatmu.',
+              ),
+            ),
+          ),
           data: (setting) {
             final ceiling = PlanoraCalc.ceiling(
               monthlySalary: setting.monthlySalary,
@@ -831,6 +859,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 : (profile?.displayNameFull?.trim().isNotEmpty == true
                     ? profile!.displayNameFull!
                     : 'Profil belum diatur');
+            final currentThemePref = switch (profile?.themePref) {
+              'terang' => 'terang',
+              'gelap' => 'gelap',
+              _ => 'sistem',
+            };
 
             return ListView(
               padding: const EdgeInsets.fromLTRB(16, 10, 16, 32),
@@ -839,237 +872,231 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   padding: const EdgeInsets.only(bottom: 12),
                   child: Text(
                     'Pengaturan',
-                    style: AppTheme.sora(
-                      size: 21,
-                      weight: FontWeight.w700,
-                      color: cs.onSurface,
+                    style: PlanoraTypography.appBarTitle(
+                      color: tokens.inkPrimary,
                     ),
                   ),
                 ),
 
-                PlanoraCard(
-                  onTap: () => context.push('/profile'),
-                  child: Row(
-                    children: [
-                      CircleAvatar(
-                        radius: 22,
-                        backgroundColor: PlanoraColors.primary,
-                        backgroundImage: (profile?.avatarPath != null &&
-                                profile!.avatarPath!.isNotEmpty &&
-                                File(profile.avatarPath!).existsSync())
-                            ? FileImage(File(profile.avatarPath!))
-                            : null,
-                        child: (profile?.avatarPath != null &&
-                                profile!.avatarPath!.isNotEmpty &&
-                                File(profile.avatarPath!).existsSync())
-                            ? null
-                            : const Icon(
-                                Icons.person_outline,
-                                color: Colors.white,
-                              ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              profileName,
-                              style: AppTheme.manrope(
-                                size: 14,
-                                weight: FontWeight.w800,
-                                color: cs.onSurface,
-                              ),
-                            ),
-                            Text(
-                              'Profil lokal di perangkat ini',
-                              style: AppTheme.manrope(
-                                size: 11.5,
-                                color: cs.onSurfaceVariant,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      Text(
-                        'Atur',
-                        style: AppTheme.manrope(
-                          size: 13,
-                          weight: FontWeight.w800,
-                          color: cs.primary,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-
-                const SizedBox(height: 12),
-
-                PlanoraCard(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                // 1. PROFIL KEUANGAN (Bab 6.5)
+                _sectionHeader(context, 'PROFIL KEUANGAN'),
+                Column(
+                  key: const Key('settings_group_financial_profile'),
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    PlanoraCard(
+                      onTap: () => context.push('/profile'),
+                      child: Row(
                         children: [
-                          Text(
-                            'Gaji & Biaya Hidup',
-                            style: AppTheme.manrope(
-                              size: 13.5,
-                              weight: FontWeight.w800,
-                              color: cs.onSurface,
+                          CircleAvatar(
+                            radius: 22,
+                            backgroundColor: PlanoraColors.primary,
+                            backgroundImage: (profile?.avatarPath != null &&
+                                    profile!.avatarPath!.isNotEmpty &&
+                                    File(profile.avatarPath!).existsSync())
+                                ? FileImage(File(profile.avatarPath!))
+                                : null,
+                            child: (profile?.avatarPath != null &&
+                                    profile!.avatarPath!.isNotEmpty &&
+                                    File(profile.avatarPath!).existsSync())
+                                ? null
+                                : const Icon(
+                                    Icons.person_outline,
+                                    color: Colors.white,
+                                  ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  profileName,
+                                  style: PlanoraTypography.cardTitle(
+                                    color: tokens.inkPrimary,
+                                  ),
+                                ),
+                                Text(
+                                  'Nama & foto lokal yang tampil di Beranda.',
+                                  style: PlanoraTypography.caption(
+                                    color: tokens.inkMuted,
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
-                          InkWell(
-                            onTap: () => _showEditProfileSheet(setting),
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 4,
-                                vertical: 2,
-                              ),
-                              child: Text(
-                                'Ubah',
-                                style: AppTheme.manrope(
-                                  size: 12.5,
-                                  weight: FontWeight.w800,
-                                  color: cs.primary,
-                                ),
-                              ),
+                          Text(
+                            'Atur',
+                            style: PlanoraTypography.nominalSmall(
+                              color: tokens.primary,
                             ),
                           ),
                         ],
                       ),
-                      const SizedBox(height: 6),
-                      PlanoraKeyValueRow(
-                        label: 'Gaji bulanan',
-                        value: setting.monthlySalary != null
-                            ? AppFormatters.rupiah(setting.monthlySalary!)
-                            : 'Belum diatur',
-                        onTap: () => _showEditProfileSheet(setting),
-                      ),
-                      const Divider(),
-                      PlanoraKeyValueRow(
-                        label: 'Biaya hidup minimum',
-                        value: setting.minimumLivingCost != null
-                            ? AppFormatters.rupiah(setting.minimumLivingCost!)
-                            : 'Belum diatur',
-                        onTap: () => _showEditProfileSheet(setting),
-                      ),
-                      const Divider(),
-                      PlanoraKeyValueRow(
-                        label: 'Estimasi imbal hasil',
-                        value: returnText,
-                        onTap: () => _showEditProfileSheet(setting),
-                      ),
-                      const Divider(),
-                      PlanoraKeyValueRow(
-                        label: 'Batas tabungan bulanan',
-                        value: ceiling != null
-                            ? '${AppFormatters.rupiah(ceiling)}/bln'
-                            : 'Belum diatur',
-                        valueColor: cs.primary,
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        ceiling != null
-                            ? 'Dihitung otomatis dari gaji dikurangi biaya hidup minimum.'
-                            : 'Isi gaji dan biaya hidup minimum untuk menghitung batas tabungan bulanan.',
-                        style: AppTheme.manrope(
-                          size: 12,
-                          color: cs.onSurfaceVariant,
-                          height: 1.4,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-
-                const SizedBox(height: 12),
-
-                PlanoraCard(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Tampilan & Privasi',
-                        style: AppTheme.manrope(
-                          size: 13.5,
-                          weight: FontWeight.w800,
-                          color: cs.onSurface,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      SwitchListTile(
-                        key: const Key('privacy_mode_switch'),
-                        contentPadding: EdgeInsets.zero,
-                        title: Text(
-                          'Sembunyikan nominal',
-                          style: AppTheme.manrope(
-                            size: 13,
-                            weight: FontWeight.w700,
-                            color: cs.onSurface,
+                    ),
+                    const SizedBox(height: PlanoraSpacing.itemGap),
+                    PlanoraCard(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text(
+                                'Gaji & Biaya Hidup',
+                                style: PlanoraTypography.cardTitle(
+                                  color: tokens.inkPrimary,
+                                ),
+                              ),
+                              InkWell(
+                                onTap: () => _showEditProfileSheet(setting),
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 4,
+                                    vertical: 2,
+                                  ),
+                                  child: Text(
+                                    'Ubah',
+                                    style: PlanoraTypography.nominalSmall(
+                                      color: tokens.primary,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
-                        ),
-                        subtitle: Text(
-                          'Samarkan semua angka rupiah di layar dan isi notifikasi. Persentase tetap ditampilkan.',
-                          style: AppTheme.manrope(
-                            size: 12,
-                            color: cs.onSurfaceVariant,
+                          const SizedBox(height: 6),
+                          PlanoraKeyValueRow(
+                            label: 'Gaji bulanan (rencana)',
+                            value: setting.monthlySalary != null
+                                ? AppFormatters.rupiah(setting.monthlySalary!)
+                                : 'Belum diatur',
+                            onTap: () => _showEditProfileSheet(setting),
                           ),
-                        ),
-                        value: setting.hideAmounts,
-                        onChanged: (v) async {
-                          await ref
-                              .read(settingsRepositoryProvider)
-                              .setHideAmounts(v);
-                          final updated = await ref
-                              .read(settingsRepositoryProvider)
-                              .getSettings();
-                          final activePlan = ref
-                              .read(plansWithAllocationsProvider)
-                              .where((p) => p.plan.isActive)
-                              .firstOrNull;
-                          await ref.read(reminderServiceProvider).syncSchedules(
-                                setting: updated,
-                                activePlanName: activePlan?.plan.name,
-                                activePlanTotal: activePlan?.totalMonthly ?? 0,
-                              );
-                        },
+                          const Divider(),
+                          PlanoraKeyValueRow(
+                            label: 'Biaya hidup minimum',
+                            value: setting.minimumLivingCost != null
+                                ? AppFormatters.rupiah(
+                                    setting.minimumLivingCost!,
+                                  )
+                                : 'Belum diatur',
+                            onTap: () => _showEditProfileSheet(setting),
+                          ),
+                          const Divider(),
+                          PlanoraKeyValueRow(
+                            label: 'Asumsi return (Simulasi)',
+                            value: returnText,
+                            onTap: () => _showEditProfileSheet(setting),
+                          ),
+                          const Divider(),
+                          PlanoraKeyValueRow(
+                            label: 'Batas tabungan bulanan',
+                            value: ceiling != null
+                                ? '${AppFormatters.rupiah(ceiling)}/bln'
+                                : 'Belum diatur',
+                            valueColor: tokens.primary,
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            ceiling != null
+                                ? 'Dipakai sebagai batas aman Plan dan budget pengeluaran bawaan. Dihitung dari gaji dikurangi biaya hidup minimum.'
+                                : 'Isi gaji dan biaya hidup minimum agar batas tabungan bulanan & budget Arus Kas otomatis terhitung.',
+                            style: PlanoraTypography.caption(
+                              color: tokens.inkMuted,
+                            ),
+                          ),
+                        ],
                       ),
-                    ],
-                  ),
+                    ),
+                    const SizedBox(height: PlanoraSpacing.itemGap),
+                    PlanoraCard(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          PlanoraKeyValueRow(
+                            label: 'Batas setoran per porto (Plan)',
+                            value: setting.planLimitEnabled &&
+                                    setting.planLimitAmount != null
+                                ? AppFormatters.rupiah(setting.planLimitAmount!)
+                                : 'Nonaktif',
+                            valueColor: tokens.primary,
+                            onTap: () => _showPlanLimitSheet(setting),
+                            verticalPadding: 6,
+                          ),
+                          Text(
+                            'Membatasi porsi maksimum per portofolio saat membuat Plan Seimbang.',
+                            style: PlanoraTypography.caption(
+                              color: tokens.inkMuted,
+                            ),
+                          ),
+                          const Divider(height: 18),
+                          PlanoraKeyValueRow(
+                            label: 'Catatan Harga (${refs.length} tersimpan)',
+                            value: 'Kelola',
+                            valueColor: tokens.primary,
+                            onTap: () => _showPriceRefsManager(refs),
+                            verticalPadding: 6,
+                          ),
+                          Text(
+                            'Referensi harga yang kamu catat sendiri (bukan harga live) untuk mengisi target DP dengan cepat.',
+                            style: PlanoraTypography.caption(
+                              color: tokens.inkMuted,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
 
-                const SizedBox(height: 12),
+                const SizedBox(height: PlanoraSpacing.md),
 
+                // 2. PRIVASI (Bab 6.5 — tanpa PIN/biometrik/enkripsi, itu v3.6)
+                _sectionHeader(context, 'PRIVASI'),
                 PlanoraCard(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Batas Plan',
-                        style: AppTheme.manrope(
-                          size: 13.5,
-                          weight: FontWeight.w800,
-                          color: cs.onSurface,
-                        ),
+                  key: const Key('settings_group_privacy'),
+                  child: SwitchListTile(
+                    key: const Key('privacy_mode_switch'),
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(
+                      'Sembunyikan nominal',
+                      style: PlanoraTypography.cardTitle(
+                        color: tokens.inkPrimary,
                       ),
-                      const SizedBox(height: 6),
-                      PlanoraKeyValueRow(
-                        label: 'Batas setoran per porto',
-                        value: setting.planLimitEnabled &&
-                                setting.planLimitAmount != null
-                            ? AppFormatters.rupiah(setting.planLimitAmount!)
-                            : 'Nonaktif',
-                        valueColor: cs.primary,
-                        onTap: () => _showPlanLimitSheet(setting),
-                      ),
-                    ],
+                    ),
+                    subtitle: Text(
+                      'Menyamarkan seluruh angka rupiah di layar dan isi notifikasi menjadi Rp ••••••. Persentase tetap ditampilkan.',
+                      style: PlanoraTypography.caption(color: tokens.inkMuted),
+                    ),
+                    value: setting.hideAmounts,
+                    onChanged: (v) async {
+                      await ref
+                          .read(settingsRepositoryProvider)
+                          .setHideAmounts(v);
+                      final updated = await ref
+                          .read(settingsRepositoryProvider)
+                          .getSettings();
+                      final activePlan = ref
+                          .read(plansWithAllocationsProvider)
+                          .where((p) => p.plan.isActive)
+                          .firstOrNull;
+                      await ref.read(reminderServiceProvider).syncSchedules(
+                            setting: updated,
+                            activePlanName: activePlan?.plan.name,
+                            activePlanTotal: activePlan?.totalMonthly ?? 0,
+                          );
+                    },
                   ),
                 ),
 
-                const SizedBox(height: 12),
+                // Slot struktur untuk saklar Insight Pintar (PR 7)
+                _insightPintarSettingsSlot(),
 
+                const SizedBox(height: PlanoraSpacing.md),
+
+                // 3. PENGINGAT (Bab 6.5)
+                _sectionHeader(context, 'PENGINGAT'),
                 Builder(
                   builder: (context) {
                     final notifAllowed = ref
@@ -1081,23 +1108,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         (ReminderService.expenseModuleEnabled &&
                             setting.reminderExpenseEnabled);
                     return PlanoraCard(
+                      key: const Key('settings_group_reminders'),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Pengingat Lokal',
-                            style: AppTheme.manrope(
-                              size: 13.5,
-                              weight: FontWeight.w800,
-                              color: cs.onSurface,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            'Dibuat lokal di HP ini, tanpa internet dan tanpa mengirim data.',
-                            style: AppTheme.manrope(
-                              size: 12,
-                              color: cs.onSurfaceVariant,
+                            'Semua pengingat dijadwalkan lokal di perangkat ini tanpa internet.',
+                            style: PlanoraTypography.caption(
+                              color: tokens.inkMuted,
                             ),
                           ),
                           if (!notifAllowed && anyEnabled) ...[
@@ -1112,10 +1130,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                                       key: const Key(
                                         'notification_disabled_banner',
                                       ),
-                                      style: AppTheme.manrope(
-                                        size: 12,
+                                      style: PlanoraTypography.caption(
+                                        color: tokens.inkPrimary,
                                         weight: FontWeight.w700,
-                                        color: cs.onSurface,
                                       ),
                                     ),
                                   ),
@@ -1144,17 +1161,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                             contentPadding: EdgeInsets.zero,
                             title: Text(
                               'Setoran bulanan sesuai Plan aktif',
-                              style: AppTheme.manrope(
-                                size: 13,
-                                weight: FontWeight.w700,
-                                color: cs.onSurface,
+                              style: PlanoraTypography.cardTitle(
+                                color: tokens.inkPrimary,
                               ),
                             ),
                             subtitle: Text(
-                              'Setiap tanggal ${setting.reminderMonthlyDay} pukul ${_formatTime(setting.reminderMonthlyHour, setting.reminderMonthlyMinute)}',
-                              style: AppTheme.manrope(
-                                size: 12,
-                                color: cs.onSurfaceVariant,
+                              'Mengingatkan setiap tanggal ${setting.reminderMonthlyDay} pukul ${_formatTime(setting.reminderMonthlyHour, setting.reminderMonthlyMinute)}.',
+                              style: PlanoraTypography.caption(
+                                color: tokens.inkMuted,
                               ),
                             ),
                             value: setting.reminderMonthlyEnabled,
@@ -1198,17 +1212,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                               contentPadding: EdgeInsets.zero,
                               title: Text(
                                 'Catat arus kas harian',
-                                style: AppTheme.manrope(
-                                  size: 13,
-                                  weight: FontWeight.w700,
-                                  color: cs.onSurface,
+                                style: PlanoraTypography.cardTitle(
+                                  color: tokens.inkPrimary,
                                 ),
                               ),
                               subtitle: Text(
-                                'Setiap hari pukul ${_formatTime(setting.reminderExpenseHour, setting.reminderExpenseMinute)}',
-                                style: AppTheme.manrope(
-                                  size: 12,
-                                  color: cs.onSurfaceVariant,
+                                'Mengingatkan setiap hari pukul ${_formatTime(setting.reminderExpenseHour, setting.reminderExpenseMinute)} agar pengeluaran tercatat.',
+                                style: PlanoraTypography.caption(
+                                  color: tokens.inkMuted,
                                 ),
                               ),
                               value: setting.reminderExpenseEnabled,
@@ -1240,17 +1251,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                             contentPadding: EdgeInsets.zero,
                             title: Text(
                               'Milestone portofolio tercapai',
-                              style: AppTheme.manrope(
-                                size: 13,
-                                weight: FontWeight.w700,
-                                color: cs.onSurface,
+                              style: PlanoraTypography.cardTitle(
+                                color: tokens.inkPrimary,
                               ),
                             ),
                             subtitle: Text(
-                              'Notifikasi saat porto mencapai 25%, 50%, 75%, atau 100%',
-                              style: AppTheme.manrope(
-                                size: 12,
-                                color: cs.onSurfaceVariant,
+                              'Memberi tahu saat saldo porto mencapai 25%, 50%, 75%, atau 100% dari target.',
+                              style: PlanoraTypography.caption(
+                                color: tokens.inkMuted,
                               ),
                             ),
                             value: setting.reminderMilestoneEnabled,
@@ -1266,120 +1274,143 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   },
                 ),
 
-                const SizedBox(height: 12),
+                const SizedBox(height: PlanoraSpacing.md),
 
+                // 4. CADANGAN (Bab 6.5 — ekspor/impor/reset tetap format & konfirmasi ganda lama)
+                _sectionHeader(context, 'CADANGAN'),
                 PlanoraCard(
+                  key: const Key('settings_group_backup'),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      PlanoraKeyValueRow(
+                        label: 'Simpan cadangan (file JSON)',
+                        value: 'Simpan',
+                        valueColor: tokens.primary,
+                        onTap: _exportJson,
+                        verticalPadding: 6,
+                      ),
+                      Text(
+                        'Mengekspor seluruh porto, Plan, setoran, Arus Kas, dan profil ke satu berkas JSON lokal.',
+                        style: PlanoraTypography.caption(
+                          color: tokens.inkMuted,
+                        ),
+                      ),
+                      const Divider(height: 18),
+                      PlanoraKeyValueRow(
+                        label: 'Pulihkan dari cadangan',
+                        value: 'Pulihkan',
+                        valueColor: tokens.primary,
+                        onTap: _importJson,
+                        verticalPadding: 6,
+                      ),
+                      Text(
+                        'Mengganti seluruh data saat ini dengan isi berkas cadangan JSON yang dipilih.',
+                        style: PlanoraTypography.caption(
+                          color: tokens.inkMuted,
+                        ),
+                      ),
+                      const Divider(height: 18),
+                      PlanoraKeyValueRow(
+                        label: 'Hapus semua data',
+                        value: 'Hapus',
+                        valueColor: tokens.danger,
+                        onTap: _resetDataDoubleConfirm,
+                        verticalPadding: 6,
+                      ),
+                      Text(
+                        'Menghapus permanen semua porto, Plan, setoran, Arus Kas, dan profil lokal dengan konfirmasi ganda. Tidak bisa dibatalkan.',
+                        style: PlanoraTypography.caption(
+                          color: tokens.inkMuted,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+
+                const SizedBox(height: PlanoraSpacing.md),
+
+                // 5. TAMPILAN (Bab 6.5 — termasuk dark mode berbasis token PR 1)
+                _sectionHeader(context, 'TAMPILAN'),
+                PlanoraCard(
+                  key: const Key('settings_group_appearance'),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Catatan Harga',
-                        style: AppTheme.manrope(
-                          size: 13.5,
-                          weight: FontWeight.w800,
-                          color: cs.onSurface,
+                        'Tema Aplikasi',
+                        style: PlanoraTypography.cardTitle(
+                          color: tokens.inkPrimary,
                         ),
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        'Harga yang kamu catat sendiri — bukan harga live.',
-                        style: AppTheme.manrope(
-                          size: 12,
-                          color: cs.onSurfaceVariant,
+                        'Mengubah tampilan terang atau gelap memakai palet hijau Planora yang konsisten.',
+                        style: PlanoraTypography.caption(
+                          color: tokens.inkMuted,
                         ),
                       ),
-                      const SizedBox(height: 6),
-                      PlanoraKeyValueRow(
-                        label: '${refs.length} catatan tersimpan',
-                        value: 'Kelola',
-                        valueColor: cs.primary,
-                        onTap: () => _showPriceRefsManager(refs),
-                      ),
-                    ],
-                  ),
-                ),
-
-                const SizedBox(height: 12),
-
-                PlanoraCard(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Data',
-                        style: AppTheme.manrope(
-                          size: 13.5,
-                          weight: FontWeight.w800,
-                          color: cs.onSurface,
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      PlanoraKeyValueRow(
-                        label: 'Simpan cadangan (file JSON)',
-                        value: 'Simpan',
-                        valueColor: cs.primary,
-                        onTap: _exportJson,
-                      ),
-                      const Divider(),
-                      PlanoraKeyValueRow(
-                        label: 'Pulihkan dari cadangan',
-                        value: 'Pulihkan',
-                        valueColor: cs.primary,
-                        onTap: _importJson,
-                      ),
-                      const Divider(),
-                      PlanoraKeyValueRow(
-                        label: 'Hapus semua data',
-                        value: 'Hapus',
-                        valueColor: PlanoraColors.danger,
-                        onTap: _resetDataDoubleConfirm,
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        'Menghapus semua porto, Plan, setoran, dan profil lokal. Tidak bisa dibatalkan.',
-                        style: AppTheme.manrope(
-                          size: 12,
-                          color: cs.onSurfaceVariant,
-                          height: 1.4,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-
-                const SizedBox(height: 12),
-
-                PlanoraCard(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          const PlanoraLogo(size: 36),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  'Planora',
-                                  style: AppTheme.manrope(
-                                    size: 14,
-                                    weight: FontWeight.w800,
-                                    color: cs.onSurface,
-                                  ),
-                                ),
-                                Text(
-                                  'Versi 3.3.0 · Penyimpanan lokal, tanpa internet',
-                                  style: AppTheme.manrope(
-                                    size: 11.5,
-                                    color: cs.onSurfaceVariant,
-                                  ),
-                                ),
-                              ],
+                      const SizedBox(height: 10),
+                      SizedBox(
+                        width: double.infinity,
+                        child: SegmentedButton<String>(
+                          key: const Key('settings_theme_segmented'),
+                          showSelectedIcon: false,
+                          segments: const [
+                            ButtonSegment(
+                              value: 'sistem',
+                              label: Text('Sistem'),
                             ),
-                          ),
-                        ],
+                            ButtonSegment(
+                              value: 'terang',
+                              label: Text('Terang'),
+                            ),
+                            ButtonSegment(
+                              value: 'gelap',
+                              label: Text('Gelap'),
+                            ),
+                          ],
+                          selected: {currentThemePref},
+                          onSelectionChanged: (selected) async {
+                            if (selected.isEmpty) return;
+                            await ref
+                                .read(profileRepositoryProvider)
+                                .updateProfile(themePref: selected.first);
+                          },
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+
+                const SizedBox(height: PlanoraSpacing.md),
+
+                // 6. TENTANG (Bab 6.5)
+                _sectionHeader(context, 'TENTANG'),
+                PlanoraCard(
+                  key: const Key('settings_group_about'),
+                  child: Row(
+                    children: [
+                      const PlanoraLogo(size: 36),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Planora',
+                              style: PlanoraTypography.cardTitle(
+                                color: tokens.inkPrimary,
+                              ),
+                            ),
+                            Text(
+                              'Versi 3.3.0 · Penyimpanan lokal, tanpa internet dan tanpa pelacakan.',
+                              style: PlanoraTypography.caption(
+                                color: tokens.inkMuted,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ],
                   ),
