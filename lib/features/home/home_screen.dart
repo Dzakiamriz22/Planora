@@ -18,6 +18,7 @@ import 'package:planora/features/cashflow/cash_flow_entry_sheet.dart';
 import 'package:planora/features/home/global_composition_card.dart';
 import 'package:planora/features/portfolios/contribution_sheet.dart';
 import 'package:planora/features/shared/planora_providers.dart';
+import 'package:planora/widgets/insight_pintar_section.dart';
 import 'package:planora/widgets/planora_charts.dart';
 import 'package:planora/widgets/planora_design_system.dart';
 import 'package:planora/widgets/planora_widgets.dart';
@@ -27,10 +28,6 @@ import 'package:planora/widgets/rebalance_dialog.dart';
 const String kPlanoraProjectionAssumptionText =
     'Estimasi berdasarkan rata-rata setoran 3 bulan terakhir. '
     'Tidak memperhitungkan perubahan harga atau return investasi.';
-
-/// Flag lokal placeholder Insight Pintar untuk branch PR 2.
-/// Tetap false — Insight Pintar nyata dibangun di PR 7.
-const bool _kEnableInsightPlaceholder = false;
 
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
@@ -194,6 +191,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final dashboard = ref.watch(dashboardDataProvider);
     final globalComp = ref.watch(globalCompositionProvider);
     final cashFlowNow = ref.watch(currentMonthCashFlowProvider);
+    final smartInsights = ref.watch(smartInsightsProvider);
     final hideAmounts = ref.watch(hideAmountsProvider);
     final profile = ref.watch(userProfileStreamProvider).value;
     final setting = ref.watch(settingsStreamProvider).value;
@@ -306,8 +304,22 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               onToggleHideAmounts: () => _toggleHideAmounts(!hideAmounts),
             ),
 
-            // Ruang placeholder Insight Pintar (branch-only, nonaktif sampai PR 7)
-            const _InsightPintarPlaceholder(enabled: _kEnableInsightPlaceholder),
+            // Insight Pintar L1 (maks. 3 kartu, kosong = tidak tampil — Bab 7.3)
+            if (smartInsights.isNotEmpty) ...[
+              const SizedBox(height: PlanoraSpacing.sm),
+              InsightPintarSection(
+                messages: smartInsights,
+                onTapPortfolio: (pid) => context.push('/portfolios/$pid'),
+                onDismiss: (id) {
+                  ref
+                      .read(settingsRepositoryProvider)
+                      .dismissInsightForPeriod(
+                        periodKey: AppFormatters.toYearMonth(now),
+                        insightId: id,
+                      );
+                },
+              ),
+            ],
 
             // Kartu pengingat in-app saat izin notifikasi sistem belum aktif
             if (setting != null &&
@@ -726,20 +738,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         ),
       ),
     );
-  }
-}
-
-/// Placeholder khusus branch PR 2 untuk area Insight Pintar.
-/// Tidak merender apa pun selama [enabled] == false (Insight nyata di PR 7).
-class _InsightPintarPlaceholder extends StatelessWidget {
-  const _InsightPintarPlaceholder({required this.enabled});
-
-  final bool enabled;
-
-  @override
-  Widget build(BuildContext context) {
-    if (!enabled) return const SizedBox.shrink();
-    return const SizedBox.shrink();
   }
 }
 

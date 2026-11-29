@@ -818,8 +818,34 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     );
   }
 
-  /// Slot struktur untuk saklar Insight Pintar (diisi di PR 7; nonaktif di PR 6).
-  Widget _insightPintarSettingsSlot() => const SizedBox.shrink();
+  /// Saklar Insight Pintar L1 (Bab 7.3 — default aktif, lokal tanpa AI/internet).
+  Widget _insightPintarSettingsSlot(BuildContext context, Setting setting) {
+    final tokens = context.planoraColors;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SizedBox(height: PlanoraSpacing.itemGap),
+        PlanoraCard(
+          child: SwitchListTile(
+            key: const Key('settings_insights_switch'),
+            contentPadding: EdgeInsets.zero,
+            title: Text(
+              'Insight Pintar',
+              style: PlanoraTypography.cardTitle(color: tokens.inkPrimary),
+            ),
+            subtitle: Text(
+              'Menampilkan maksimal 3 ringkasan otomatis berbasis aturan & statistik lokal dari data yang kamu catat. Jika dimatikan, kartu insight hilang di semua layar.',
+              style: PlanoraTypography.caption(color: tokens.inkMuted),
+            ),
+            value: setting.insightsEnabled,
+            onChanged: (v) async {
+              await ref.read(settingsRepositoryProvider).setInsightsEnabled(v);
+            },
+          ),
+        ),
+      ],
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -1090,8 +1116,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   ),
                 ),
 
-                // Slot struktur untuk saklar Insight Pintar (PR 7)
-                _insightPintarSettingsSlot(),
+                // Saklar Insight Pintar (PR 7)
+                _insightPintarSettingsSlot(context, setting),
 
                 const SizedBox(height: PlanoraSpacing.md),
 

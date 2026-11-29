@@ -2,11 +2,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:planora/core/calc/cash_flow_calc.dart';
 import 'package:planora/core/calc/global_composition_calc.dart';
+import 'package:planora/core/calc/insight_calc.dart';
 import 'package:planora/core/calc/plan_percent_calc.dart';
 import 'package:planora/core/calc/planora_calc.dart';
 import 'package:planora/core/calc/planora_v22_calc.dart';
 import 'package:planora/core/calc/stock_lot_calc.dart';
 import 'package:planora/core/format/formatters.dart';
+import 'package:planora/core/insights/insight_service.dart';
+import 'package:planora/core/insights/insight_templates.dart';
 import 'package:planora/data/db/app_database.dart';
 import 'package:planora/data/repositories/cash_flow_repository.dart';
 import 'package:planora/data/repositories/plan_repository.dart';
@@ -753,4 +756,121 @@ final currentMonthCashFlowProvider = Provider<CashFlowMonthlySummary>((ref) {
     cashFlowMonthlySummaryProvider(DateTime(now.year, now.month)),
   );
 });
+
+final insightsEnabledProvider = Provider<bool>((ref) {
+  final setting = ref.watch(settingsStreamProvider).value;
+  return setting?.insightsEnabled ?? true;
+});
+
+final insightServiceProvider = Provider<InsightService>((ref) {
+  return const InsightService();
+});
+
+final smartInsightsProvider = Provider<List<InsightMessage>>((ref) {
+  final enabled = ref.watch(insightsEnabledProvider);
+  if (!enabled) return const [];
+
+  final setting = ref.watch(settingsStreamProvider).value;
+  final hideAmounts = ref.watch(hideAmountsProvider);
+  final now = DateTime.now();
+  final periodKey = AppFormatters.toYearMonth(now);
+  final daysInMonth = DateTime(now.year, now.month + 1, 0).day;
+
+  final cashFlowNow = ref.watch(currentMonthCashFlowProvider);
+  final allTxs = ref.watch(cashFlowTxInputsProvider);
+  final snapshots = ref.watch(portfolioSnapshotsProvider);
+  final globalComp = ref.watch(globalCompositionProvider);
+  final dashboard = ref.watch(dashboardDataProvider);
+
+  // Hitung histori 3 bulan sebelumnya per kategori pengeluaran
+  final priorMonths = {
+    AppFormatters.toYearMonth(DateTime(now.year, now.month - 1)),
+    AppFormatters.toYearMonth(DateTime(now.year, now.month - 2)),
+    AppFormatters.toYearMonth(DateTime(now.year, now.month - 3)),
+  };
+
+  final catNames = <String, String>{};
+  final curByCat = <String, int>{};
+  final priorTotalByCat = <String, int>{};
+  final priorCountByCat = <String, int>{};
+  final priorMonthsByCat = <String, Set<String>>{};
+
+  for (final tx in allTxs) {
+    if (tx.type != CashFlowCalc.typeExpense) continue;
+    catNames[tx.categoryId] = tx.categoryName;
+    final ym = tx.transactionDate.length >= 7
+        ? tx.transactionDate.substring(0, 7)
+        : '';
+    if (ym == periodKey) {
+      curByCat[tx.categoryId] = (curByCat[tx.categoryId] ?? 0) + tx.amount;
+    } else if (priorMonths.contains(ym)) {
+      priorTotalByCat[tx.categoryId] =
+          (priorTotalByCat[tx.categoryId] ?? 0) + tx.amount;
+      priorCountByCat[tx.categoryId] =
+          (priorCountByCat[tx.categoryId] ?? 0) + 1;
+      priorMonthsByCat.putIfAbsent(tx.categoryId, () => <String>{}).add(ym);
+    }
+  }
+
+  final categoryHistories = catNames.entries
+      .map(
+        (e) => CategoryHistoryInput(
+          categoryId: e.key,
+          categoryName: e.value,
+          currentMonthAmount: curByCat[e.key] ?? 0,
+          prior3MonthsTotal: priorTotalByCat[e.key] ?? 0,
+          prior3MonthsTxCount: priorCountByCat[e.key] ?? 0,
+          priorActiveMonthsCount: priorMonthsByCat[e.key]?.length ?? 0,
+        ),
+      )
+      .toList();
+
+  final portfolioPaces = snapshots
+      .where((s) => s.hasTarget && s.portfolio.category != 'no_target')
+      .map((s) {
+    int? targetMonths;
+    if (s.targetDate != null) {
+      targetMonths = (s.targetDate!.year - now.year) * 12 +
+          (s.targetDate!.month - now.month);
+    }
+    return PortfolioPaceInput(
+      portfolioId: s.portfolio.id,
+      portfolioName: s.portfolio.name,
+      remainingTarget: s.remaining,
+      avg3MonthsDeposit: s.projectionV22.averageRate3m,
+      monthsUntilTargetDate: targetMonths,
+    );
+  }).toList();
+
+  final facts = InsightCalc.evaluate(
+    periodKey: periodKey,
+    dayOfMonth: now.day,
+    daysInMonth: daysInMonth,
+    cashFlowSummary: cashFlowNow,
+    categoryHistories: categoryHistories,
+    portfolioPaces: portfolioPaces,
+    globalComposition: globalComp,
+    depositStreakMonths: dashboard.streakMonths,
+    plannedMonthlySalary: setting?.monthlySalary,
+  );
+
+  final dismissedIds = SettingsRepository.parseDismissedInsightIds(
+    setting?.dismissedInsightsJson,
+    periodKey,
+  );
+
+  return ref.watch(insightServiceProvider).buildDisplayMessages(
+        facts: facts,
+        dismissedIds: dismissedIds,
+        hideAmounts: hideAmounts,
+      );
+});
+
+final cashFlowInsightsProvider = Provider<List<InsightMessage>>((ref) {
+  return ref
+      .watch(smartInsightsProvider)
+      .where((m) => m.isCashFlowRelevant)
+      .toList();
+});
+
 

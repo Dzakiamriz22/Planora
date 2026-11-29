@@ -32,7 +32,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? _openConnection());
 
   @override
-  int get schemaVersion => 6;
+  int get schemaVersion => 7;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -324,6 +324,10 @@ class AppDatabase extends _$AppDatabase {
           if (from < 6) {
             await migrateToV33CashFlow(m);
           }
+
+          if (from < 7) {
+            await migrateToV35Insights();
+          }
         },
         beforeOpen: (details) async {
           await customStatement('PRAGMA foreign_keys = ON');
@@ -337,6 +341,18 @@ class AppDatabase extends _$AppDatabase {
               !await _hasColumn('settings', 'hide_amounts')) {
             await customStatement(
               'ALTER TABLE settings ADD COLUMN hide_amounts INTEGER NOT NULL DEFAULT 0',
+            );
+          }
+          if (await _hasTable('settings') &&
+              !await _hasColumn('settings', 'insights_enabled')) {
+            await customStatement(
+              'ALTER TABLE settings ADD COLUMN insights_enabled INTEGER NOT NULL DEFAULT 1',
+            );
+          }
+          if (await _hasTable('settings') &&
+              !await _hasColumn('settings', 'dismissed_insights_json')) {
+            await customStatement(
+              'ALTER TABLE settings ADD COLUMN dismissed_insights_json TEXT',
             );
           }
         },
@@ -690,6 +706,20 @@ class AppDatabase extends _$AppDatabase {
       }
     } finally {
       await customStatement('PRAGMA foreign_keys = ON');
+    }
+  }
+
+  Future<void> migrateToV35Insights() async {
+    if (!await _hasTable('settings')) return;
+    if (!await _hasColumn('settings', 'insights_enabled')) {
+      await customStatement(
+        'ALTER TABLE settings ADD COLUMN insights_enabled INTEGER NOT NULL DEFAULT 1',
+      );
+    }
+    if (!await _hasColumn('settings', 'dismissed_insights_json')) {
+      await customStatement(
+        'ALTER TABLE settings ADD COLUMN dismissed_insights_json TEXT',
+      );
     }
   }
 

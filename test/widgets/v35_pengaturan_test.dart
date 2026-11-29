@@ -54,16 +54,25 @@ void main() {
         expect(find.text(label), findsOneWidget);
       }
 
-      // Tidak ada fitur keamanan v3.6 atau saklar Insight Pintar prematur
+      // Tidak ada fitur keamanan v3.6; saklar Insight Pintar (PR 7) kini tampil di dekat PRIVASI
       expect(find.textContaining('PIN'), findsNothing);
       expect(find.textContaining('Biometrik'), findsNothing);
       expect(find.textContaining('Enkripsi'), findsNothing);
-      expect(find.textContaining('Insight Pintar'), findsNothing);
+
+      await tester.scrollUntilVisible(
+        find.byKey(const Key('settings_insights_switch')),
+        -250,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(
+        find.byKey(const Key('settings_insights_switch')),
+        findsOneWidget,
+      );
 
       // Ubah tema ke Gelap lewat SegmentedButton di grup TAMPILAN
       await tester.scrollUntilVisible(
         find.byKey(const Key('settings_theme_segmented')),
-        -200,
+        250,
         scrollable: find.byType(Scrollable).first,
       );
       await tester.ensureVisible(find.text('Gelap'));
