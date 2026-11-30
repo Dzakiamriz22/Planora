@@ -792,6 +792,7 @@ class _TotalMoneyCard extends StatelessWidget {
                 key: const Key('home_total_amount_text'),
                 style: const TextStyle(
                   fontFamily: 'Sora',
+                  fontFamilyFallback: ['Manrope'],
                   fontSize: 32,
                   fontWeight: FontWeight.w800,
                   color: PlanoraColors.balanceText,
@@ -918,14 +919,26 @@ class _SavedThisMonthCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 6),
-          Text(
-            planTotal > 0
-                ? '${AppFormatters.rupiah(deposited)} / ${AppFormatters.rupiah(planTotal)}'
-                : AppFormatters.rupiah(deposited),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: PlanoraTypography.nominalSmall(color: tokens.inkPrimary),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              AppFormatters.rupiah(deposited),
+              maxLines: 1,
+              style: PlanoraTypography.nominalSmall(color: tokens.inkPrimary),
+            ),
           ),
+          if (planTotal > 0) ...[
+            const SizedBox(height: 2),
+            Text(
+              'dari ${AppFormatters.rupiah(planTotal)}',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: PlanoraTypography.caption(
+                color: tokens.inkMuted,
+              ).copyWith(fontSize: 10.5),
+            ),
+          ],
           const SizedBox(height: 6),
           PlanoraProgressBar(
             value: ratio,

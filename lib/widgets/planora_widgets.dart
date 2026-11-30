@@ -523,16 +523,18 @@ class PlanoraBottomNavBar extends StatelessWidget {
                           const SizedBox(height: 3),
                           Padding(
                             padding: const EdgeInsets.symmetric(horizontal: 2),
-                            child: Text(
-                              items[i].label,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              textAlign: TextAlign.center,
-                              style: PlanoraTypography.tabLabel(
-                                color: i == currentIndex
-                                    ? tokens.activePillFg
-                                    : tokens.navInactive,
-                              ).copyWith(fontSize: 9.5),
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                items[i].label,
+                                maxLines: 1,
+                                textAlign: TextAlign.center,
+                                style: PlanoraTypography.tabLabel(
+                                  color: i == currentIndex
+                                      ? tokens.activePillFg
+                                      : tokens.navInactive,
+                                ).copyWith(fontSize: 9.5),
+                              ),
                             ),
                           ),
                         ],
