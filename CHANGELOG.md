@@ -9,6 +9,8 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/), dan p
 - **Skema DB:** `7` (naik dari `6` → `7` — penambahan kolom `insights_enabled` dan `dismissed_insights_json` pada tabel `settings` dengan migrasi idempoten)
 
 ### Added
+- **Regresi & Release Candidate v3.5 (PR 8):**
+  - Pengujian integrasi lintas fitur (Portofolio → Plan → Setoran → Arus Kas → Insight Pintar → Mode Privasi) dan kompatibilitas impor cadangan JSON v3.3.0 ke skema DB `7` di `test/widgets/v35_regression_integration_test.dart`.
 - **Insight Pintar L1 (PR 7 v3.5):**
   - Arsitektur 3 lapis murni lokal tanpa internet, tanpa dependensi baru, dan tanpa model AI: `lib/core/calc/insight_calc.dart` (7 jenis katalog + ambang kecukupan data + prioritas 3 kategori), `lib/core/insights/insight_templates.dart`, dan `lib/core/insights/insight_service.dart` (`TemplatePolisher`).
   - Aturan tampil terkunci: maksimal 3 kartu (1 *Perlu Perhatian*, 1 *Progres Baik*, 1 *Peluang*), data tidak cukup = area tidak tampil, penutupan kartu persisten per periode, menghormati Mode Privasi, dan membawa label tetap *"Otomatis dari data yang kamu catat — bukan nasihat keuangan."*
