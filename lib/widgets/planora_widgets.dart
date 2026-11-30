@@ -467,13 +467,14 @@ class PlanoraBottomNavBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = context.planoraColors;
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
 
     const items = [
       (icon: Icons.home_outlined, label: 'Beranda'),
-      (icon: Icons.account_balance_wallet_outlined, label: 'Porto'),
-      (icon: Icons.checklist_rounded, label: 'Plan'),
-      (icon: Icons.swap_vert_rounded, label: 'Arus Kas'),
-      (icon: Icons.settings_outlined, label: 'Pengaturan'),
+      (icon: Icons.account_balance_wallet_outlined, label: 'Tujuan'),
+      (icon: Icons.checklist_rounded, label: 'Rencana'),
+      (icon: Icons.swap_vert_rounded, label: 'Uang Keluar-Masuk'),
+      (icon: Icons.settings_outlined, label: 'Lainnya'),
     ];
 
     return Container(
@@ -484,48 +485,60 @@ class PlanoraBottomNavBar extends StatelessWidget {
       child: SafeArea(
         top: false,
         child: Padding(
-          padding: const EdgeInsets.only(top: 8, bottom: 10),
+          padding: const EdgeInsets.only(top: 6, bottom: 8),
           child: Row(
             children: [
               for (var i = 0; i < items.length; i++)
                 Expanded(
                   child: InkWell(
                     onTap: () => onTap(i),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        AnimatedContainer(
-                          duration: const Duration(milliseconds: 160),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 14,
-                            vertical: 4,
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: 48),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          AnimatedContainer(
+                            duration: reduceMotion
+                                ? Duration.zero
+                                : const Duration(milliseconds: 160),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: i == currentIndex
+                                  ? tokens.activePillBg
+                                  : Colors.transparent,
+                              borderRadius: PlanoraRadius.pillRadius,
+                            ),
+                            child: Icon(
+                              items[i].icon,
+                              size: 20,
+                              color: i == currentIndex
+                                  ? tokens.activePillFg
+                                  : PlanoraColors.navInactive,
+                            ),
                           ),
-                          decoration: BoxDecoration(
-                            color: i == currentIndex
-                                ? tokens.activePillBg
-                                : Colors.transparent,
-                            borderRadius: PlanoraRadius.pillRadius,
+                          const SizedBox(height: 3),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 2),
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                items[i].label,
+                                maxLines: 1,
+                                textAlign: TextAlign.center,
+                                style: PlanoraTypography.tabLabel(
+                                  color: i == currentIndex
+                                      ? tokens.activePillFg
+                                      : tokens.navInactive,
+                                ).copyWith(fontSize: 9.5),
+                              ),
+                            ),
                           ),
-                          child: Icon(
-                            items[i].icon,
-                            size: 21,
-                            color: i == currentIndex
-                                ? tokens.activePillFg
-                                : PlanoraColors.navInactive,
-                          ),
-                        ),
-                        const SizedBox(height: 3),
-                        Text(
-                          items[i].label,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: PlanoraTypography.tabLabel(
-                            color: i == currentIndex
-                                ? tokens.activePillFg
-                                : tokens.navInactive,
-                          ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                 ),

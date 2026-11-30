@@ -203,7 +203,12 @@ void main() {
         await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
         await tester.pump();
 
-        expect(find.text('Buat porto pertama'), findsOneWidget);
+        await tester.scrollUntilVisible(
+          find.byKey(const Key('home_empty_goals_guide')),
+          200,
+          scrollable: find.byType(Scrollable).first,
+        );
+        expect(find.text('Mulai dari Dana Darurat'), findsOneWidget);
         expect(find.text('Pertumbuhan Saldo'), findsNothing);
       }
 

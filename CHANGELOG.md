@@ -7,6 +7,11 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/), dan p
 ## [Unreleased]
 
 ### Changed
+- **Redesign Beranda Minimalis 1-Pandangan & Label Navigasi Bahasa Awam:**
+  - Menyederhanakan `HomeScreen` ke hierarki 1-pandangan tanpa mengubah rumus, skema DB, atau halaman lain: kartu **Total uang kamu** (`32sp` bold + ikon mata Mode Privasi `48x48dp` + progres target bertahap terdekat), dua kartu sejajar (**Sisa uang bulan ini** dengan rincian `Masuk − Keluar − Ditabung` & **Ditabung bulan ini**), serta satu tombol utama `56dp` (`#0E5F43`) **Catat Pengeluaran** diikuti aksi sekunder **Catat Pemasukan** dan **Setor ke Tujuan**.
+  - Memindahkan/menghapus donut **Komposisi Semua Porto**, chip subtotal per instrumen, grafik 6/12 bulan, dan daftar panjang portofolio dari Beranda; menyisakan maksimal **3 Tujuan teratas** (dengan tampilan target bertahap + tautan *Lihat semua*) dan maksimal **1 kartu Insight Pintar L1** (prioritas `Alert > Opportunity > Progress`).
+  - Menambahkan keadaan kosong berpanduan di Beranda (*Mulai dari 1 catatan dulu* saat transaksi bulan ini kosong, dan panduan membuat *Dana Darurat* saat belum ada tujuan).
+  - Memperbarui label tampilan Bottom Navigation menjadi bahasa awam: **Beranda | Tujuan | Rencana | Uang Keluar-Masuk | Lainnya** (route & key tidak berubah, target sentuh `>= 48dp`, menghormati `disableAnimations`).
 - **Dokumentasi & Preview `v3.5.0`:** memperbarui seluruh 9 tangkapan layar (`01-beranda.png` s.d. `09-form-plan.png`) serta menambahkan preview Mode Gelap (`10-mode-gelap.png`) di `docs/screenshots/` dan galeri `README.md` (menampilkan Design System hijau Planora, Insight Pintar L1, dan Mode Gelap).
 
 ## [3.5.0] - 2026-11-30

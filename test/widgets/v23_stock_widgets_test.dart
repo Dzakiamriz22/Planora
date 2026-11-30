@@ -253,7 +253,12 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        expect(find.text('Belum ada portofolio'), findsOneWidget);
+        await tester.scrollUntilVisible(
+          find.byKey(const Key('home_empty_goals_guide')),
+          200,
+          scrollable: find.byType(Scrollable).first,
+        );
+        expect(find.text('Mulai dari Dana Darurat'), findsOneWidget);
         expect(find.textContaining('ADRO'), findsNothing);
         expect(find.textContaining('BBCA'), findsNothing);
         expect(find.textContaining('BBRI'), findsNothing);

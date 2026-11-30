@@ -25,7 +25,7 @@ void main() {
   });
 
   group('Bab 11.3 & 11.4 — Widget test Plan %, Navigasi, dan Logo Tangga Tujuan', () {
-    testWidgets('BottomNav menampilkan tab Plan (bukan Fase)', (tester) async {
+    testWidgets('BottomNav menampilkan tab Rencana (bukan Fase)', (tester) async {
       await tester.pumpWidget(
         MaterialApp(
           theme: AppTheme.light(),
@@ -37,7 +37,7 @@ void main() {
           ),
         ),
       );
-      expect(find.text('Plan'), findsOneWidget);
+      expect(find.text('Rencana'), findsOneWidget);
       expect(find.text('Fase'), findsNothing);
     });
 
