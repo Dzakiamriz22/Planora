@@ -6,6 +6,9 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/), dan p
 
 ## [Unreleased]
 
+## [3.5.0] - 2026-11-30
+
+- **Versi aplikasi:** `3.5.0+8`
 - **Skema DB:** `7` (naik dari `6` → `7` — penambahan kolom `insights_enabled` dan `dismissed_insights_json` pada tabel `settings` dengan migrasi idempoten)
 
 ### Added
@@ -119,7 +122,8 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/), dan p
 ### Changed
 - Penyelarasan istilah antarmuka dari *"plafon"* menjadi *"batas nabung"* serta penyempurnaan panduan unduh APK di `README.md`.
 
-[Unreleased]: https://github.com/Dzakiamriz22/Planora/compare/v3.3.0...HEAD
+[Unreleased]: https://github.com/Dzakiamriz22/Planora/compare/v3.5.0...HEAD
+[3.5.0]: https://github.com/Dzakiamriz22/Planora/compare/v3.3.0...v3.5.0
 [3.3.0]: https://github.com/Dzakiamriz22/Planora/compare/v3.2.0...v3.3.0
 [3.2.0]: https://github.com/Dzakiamriz22/Planora/compare/v3.1.0...v3.2.0
 [3.1.0]: https://github.com/Dzakiamriz22/Planora/compare/v2.2.0...v3.1.0

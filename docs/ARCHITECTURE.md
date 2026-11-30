@@ -1,4 +1,4 @@
-# Arsitektur & Skema Database Planora (v3.3.0)
+# Arsitektur & Skema Database Planora (v3.5.0)
 
 Dokumen ini merangkum struktur kode, lapisan perhitungan, skema database SQLite (Drift), dan aturan privasi yang berjalan di kode Planora saat ini.
 
@@ -11,37 +11,39 @@ lib/
 ├── core/
 │   ├── calc/
 │   │   ├── planora_calc.dart        # Plafon nabung, kebutuhan bulanan, rebalance, cicilan
-│   │   ├── planora_v22_calc.dart    # Persen komponen, auto-balance, split setoran, insight, streak
+│   │   ├── planora_v22_calc.dart    # Persen komponen, auto-balance, split setoran, streak
 │   │   ├── plan_percent_calc.dart   # Plan berbasis persen (sharePercentX100) & preset
 │   │   ├── stock_lot_calc.dart      # Saham langsung berbasis lot (1 lot = 100 lbr, average cost)
 │   │   ├── global_composition_calc.dart # Agregasi persen instrumen lintas semua portofolio
-│   │   └── cash_flow_calc.dart      # Arus kas bulanan, sisa kas, budget status, saran anti-dobel
+│   │   ├── cash_flow_calc.dart      # Arus kas bulanan, sisa kas, budget status, saran anti-dobel
+│   │   └── insight_calc.dart        # Aturan & statistik lokal Insight Pintar L1 (maks. 3 kartu)
+│   ├── insights/                    # Template bahasa awam & TemplatePolisher (tanpa AI/internet)
 │   ├── format/formatters.dart       # Formatter rupiah/persen/tanggal + lapisan Mode Privasi terpusat
 │   ├── notifications/reminder_service.dart # Penjadwal lokal & rationale dialog Android 13+
-│   └── theme/                       # Token warna, tipografi lokal (Sora/Manrope/JetBrains Mono)
+│   └── theme/                       # Token warna hijau terkunci, spacing/radius/tipografi, dark mode
 ├── data/
 │   ├── db/
 │   │   ├── tables.dart              # Definisi 11 tabel Drift
-│   │   ├── app_database.dart        # Migrasi skema 1 -> 6 yang idempotent & terverifikasi
+│   │   ├── app_database.dart        # Migrasi skema 1 -> 7 yang idempotent & terverifikasi
 │   │   └── seed_data.dart           # Initial state kosong + seed 5 kategori pemasukan & 10 pengeluaran
 │   └── repositories/                # Portfolio, Plan, Stock, CashFlow, Profile, Settings (JSON backup)
 ├── features/
-│   ├── home/                        # Beranda, GlobalCompositionCard, Arus Kas ringkas
-│   ├── portfolios/                  # Daftar, Detail, Form Porto, Setoran, Saham Lot, Riwayat
-│   ├── plans/                       # Daftar & Form Plan (% Persen / Rp Nominal tepat)
-│   ├── cashflow/                    # Tab Arus Kas, entri cepat Pemasukan/Pengeluaran, kelola kategori
-│   ├── settings/                    # Profil Keuangan, Mode Privasi, Pengingat Lokal, Ekspor/Impor/Reset
+│   ├── home/                        # Beranda, GlobalCompositionCard, Arus Kas ringkas, Insight Pintar
+│   ├── portfolios/                  # Daftar, Detail (1 bahasa proyeksi), Form Porto, Setoran, Saham Lot
+│   ├── plans/                       # Daftar & Form Plan (% Persen + feedback Draf + pratinjau)
+│   ├── cashflow/                    # Tab Arus Kas, Sisa Kas menonjol, entri cepat, Insight relevan
+│   ├── settings/                    # 6 grup topik (Profil, Privasi, Pengingat, Cadangan, Tampilan, Tentang)
 │   ├── profile/                     # Profil lokal & preferensi tema
 │   └── onboarding/ & splash/
-└── widgets/                         # Komponen UI bersama, grafik fl_chart, logo vektor Tangga Tujuan
+└── widgets/                         # Design system reusable, InsightPintarSection, fl_chart, logo Tangga Tujuan
 ```
 
-## 2. Skema Database (Drift — `schemaVersion: 6`)
+## 2. Skema Database (Drift — `schemaVersion: 7`)
 
 | No | Tabel | Keterangan |
 |---:|---|---|
 | 1 | `user_profiles` | Profil lokal (nama sapaan, foto lokal, preferensi tema) |
-| 2 | `settings` | Gaji rencana, biaya hidup, return default, batas Plan, pengingat, `hide_amounts` |
+| 2 | `settings` | Gaji rencana, biaya hidup, return default, batas Plan, pengingat, `hide_amounts`, `insights_enabled`, `dismissed_insights_json` |
 | 3 | `portfolios` | Daftar tujuan keuangan (`cash`, `down_payment`, `no_target`) |
 | 4 | `portfolio_components` | Alokasi instrumen per porto (`target_percent`, `actual_amount`, `mechanism`, `legacy_opening_amount`) |
 | 5 | `contributions` | Catatan setoran & penyesuaian saldo portofolio |
