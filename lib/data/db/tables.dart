@@ -67,6 +67,10 @@ class Settings extends Table {
   BoolColumn get hideAmounts =>
       boolean().withDefault(const Constant(false))();
 
+  BoolColumn get insightsEnabled =>
+      boolean().withDefault(const Constant(true))();
+  TextColumn get dismissedInsightsJson => text().nullable()();
+
   TextColumn get createdAt => text()();
   TextColumn get updatedAt => text()();
   TextColumn get syncStatus => text().withDefault(const Constant('local'))();

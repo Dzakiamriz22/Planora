@@ -1187,6 +1187,32 @@ class $SettingsTable extends Settings with TableInfo<$SettingsTable, Setting> {
     ),
     defaultValue: const Constant(false),
   );
+  static const VerificationMeta _insightsEnabledMeta = const VerificationMeta(
+    'insightsEnabled',
+  );
+  @override
+  late final GeneratedColumn<bool> insightsEnabled = GeneratedColumn<bool>(
+    'insights_enabled',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("insights_enabled" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  static const VerificationMeta _dismissedInsightsJsonMeta =
+      const VerificationMeta('dismissedInsightsJson');
+  @override
+  late final GeneratedColumn<String> dismissedInsightsJson =
+      GeneratedColumn<String>(
+        'dismissed_insights_json',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
   );
@@ -1266,6 +1292,8 @@ class $SettingsTable extends Settings with TableInfo<$SettingsTable, Setting> {
     reminderExpenseMinute,
     reminderMilestoneEnabled,
     hideAmounts,
+    insightsEnabled,
+    dismissedInsightsJson,
     createdAt,
     updatedAt,
     syncStatus,
@@ -1468,6 +1496,24 @@ class $SettingsTable extends Settings with TableInfo<$SettingsTable, Setting> {
         ),
       );
     }
+    if (data.containsKey('insights_enabled')) {
+      context.handle(
+        _insightsEnabledMeta,
+        insightsEnabled.isAcceptableOrUnknown(
+          data['insights_enabled']!,
+          _insightsEnabledMeta,
+        ),
+      );
+    }
+    if (data.containsKey('dismissed_insights_json')) {
+      context.handle(
+        _dismissedInsightsJsonMeta,
+        dismissedInsightsJson.isAcceptableOrUnknown(
+          data['dismissed_insights_json']!,
+          _dismissedInsightsJsonMeta,
+        ),
+      );
+    }
     if (data.containsKey('created_at')) {
       context.handle(
         _createdAtMeta,
@@ -1595,6 +1641,14 @@ class $SettingsTable extends Settings with TableInfo<$SettingsTable, Setting> {
         DriftSqlType.bool,
         data['${effectivePrefix}hide_amounts'],
       )!,
+      insightsEnabled: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}insights_enabled'],
+      )!,
+      dismissedInsightsJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}dismissed_insights_json'],
+      ),
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}created_at'],
@@ -1646,6 +1700,8 @@ class Setting extends DataClass implements Insertable<Setting> {
   final int reminderExpenseMinute;
   final bool reminderMilestoneEnabled;
   final bool hideAmounts;
+  final bool insightsEnabled;
+  final String? dismissedInsightsJson;
   final String createdAt;
   final String updatedAt;
   final String syncStatus;
@@ -1673,6 +1729,8 @@ class Setting extends DataClass implements Insertable<Setting> {
     required this.reminderExpenseMinute,
     required this.reminderMilestoneEnabled,
     required this.hideAmounts,
+    required this.insightsEnabled,
+    this.dismissedInsightsJson,
     required this.createdAt,
     required this.updatedAt,
     required this.syncStatus,
@@ -1717,6 +1775,10 @@ class Setting extends DataClass implements Insertable<Setting> {
       reminderMilestoneEnabled,
     );
     map['hide_amounts'] = Variable<bool>(hideAmounts);
+    map['insights_enabled'] = Variable<bool>(insightsEnabled);
+    if (!nullToAbsent || dismissedInsightsJson != null) {
+      map['dismissed_insights_json'] = Variable<String>(dismissedInsightsJson);
+    }
     map['created_at'] = Variable<String>(createdAt);
     map['updated_at'] = Variable<String>(updatedAt);
     map['sync_status'] = Variable<String>(syncStatus);
@@ -1762,6 +1824,10 @@ class Setting extends DataClass implements Insertable<Setting> {
       reminderExpenseMinute: Value(reminderExpenseMinute),
       reminderMilestoneEnabled: Value(reminderMilestoneEnabled),
       hideAmounts: Value(hideAmounts),
+      insightsEnabled: Value(insightsEnabled),
+      dismissedInsightsJson: dismissedInsightsJson == null && nullToAbsent
+          ? const Value.absent()
+          : Value(dismissedInsightsJson),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
       syncStatus: Value(syncStatus),
@@ -1821,6 +1887,10 @@ class Setting extends DataClass implements Insertable<Setting> {
         json['reminderMilestoneEnabled'],
       ),
       hideAmounts: serializer.fromJson<bool>(json['hideAmounts']),
+      insightsEnabled: serializer.fromJson<bool>(json['insightsEnabled']),
+      dismissedInsightsJson: serializer.fromJson<String?>(
+        json['dismissedInsightsJson'],
+      ),
       createdAt: serializer.fromJson<String>(json['createdAt']),
       updatedAt: serializer.fromJson<String>(json['updatedAt']),
       syncStatus: serializer.fromJson<String>(json['syncStatus']),
@@ -1859,6 +1929,10 @@ class Setting extends DataClass implements Insertable<Setting> {
         reminderMilestoneEnabled,
       ),
       'hideAmounts': serializer.toJson<bool>(hideAmounts),
+      'insightsEnabled': serializer.toJson<bool>(insightsEnabled),
+      'dismissedInsightsJson': serializer.toJson<String?>(
+        dismissedInsightsJson,
+      ),
       'createdAt': serializer.toJson<String>(createdAt),
       'updatedAt': serializer.toJson<String>(updatedAt),
       'syncStatus': serializer.toJson<String>(syncStatus),
@@ -1889,6 +1963,8 @@ class Setting extends DataClass implements Insertable<Setting> {
     int? reminderExpenseMinute,
     bool? reminderMilestoneEnabled,
     bool? hideAmounts,
+    bool? insightsEnabled,
+    Value<String?> dismissedInsightsJson = const Value.absent(),
     String? createdAt,
     String? updatedAt,
     String? syncStatus,
@@ -1930,6 +2006,10 @@ class Setting extends DataClass implements Insertable<Setting> {
     reminderMilestoneEnabled:
         reminderMilestoneEnabled ?? this.reminderMilestoneEnabled,
     hideAmounts: hideAmounts ?? this.hideAmounts,
+    insightsEnabled: insightsEnabled ?? this.insightsEnabled,
+    dismissedInsightsJson: dismissedInsightsJson.present
+        ? dismissedInsightsJson.value
+        : this.dismissedInsightsJson,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
     syncStatus: syncStatus ?? this.syncStatus,
@@ -1997,6 +2077,12 @@ class Setting extends DataClass implements Insertable<Setting> {
       hideAmounts: data.hideAmounts.present
           ? data.hideAmounts.value
           : this.hideAmounts,
+      insightsEnabled: data.insightsEnabled.present
+          ? data.insightsEnabled.value
+          : this.insightsEnabled,
+      dismissedInsightsJson: data.dismissedInsightsJson.present
+          ? data.dismissedInsightsJson.value
+          : this.dismissedInsightsJson,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
       syncStatus: data.syncStatus.present
@@ -2031,6 +2117,8 @@ class Setting extends DataClass implements Insertable<Setting> {
           ..write('reminderExpenseMinute: $reminderExpenseMinute, ')
           ..write('reminderMilestoneEnabled: $reminderMilestoneEnabled, ')
           ..write('hideAmounts: $hideAmounts, ')
+          ..write('insightsEnabled: $insightsEnabled, ')
+          ..write('dismissedInsightsJson: $dismissedInsightsJson, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('syncStatus: $syncStatus, ')
@@ -2063,6 +2151,8 @@ class Setting extends DataClass implements Insertable<Setting> {
     reminderExpenseMinute,
     reminderMilestoneEnabled,
     hideAmounts,
+    insightsEnabled,
+    dismissedInsightsJson,
     createdAt,
     updatedAt,
     syncStatus,
@@ -2094,6 +2184,8 @@ class Setting extends DataClass implements Insertable<Setting> {
           other.reminderExpenseMinute == this.reminderExpenseMinute &&
           other.reminderMilestoneEnabled == this.reminderMilestoneEnabled &&
           other.hideAmounts == this.hideAmounts &&
+          other.insightsEnabled == this.insightsEnabled &&
+          other.dismissedInsightsJson == this.dismissedInsightsJson &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt &&
           other.syncStatus == this.syncStatus &&
@@ -2123,6 +2215,8 @@ class SettingsCompanion extends UpdateCompanion<Setting> {
   final Value<int> reminderExpenseMinute;
   final Value<bool> reminderMilestoneEnabled;
   final Value<bool> hideAmounts;
+  final Value<bool> insightsEnabled;
+  final Value<String?> dismissedInsightsJson;
   final Value<String> createdAt;
   final Value<String> updatedAt;
   final Value<String> syncStatus;
@@ -2151,6 +2245,8 @@ class SettingsCompanion extends UpdateCompanion<Setting> {
     this.reminderExpenseMinute = const Value.absent(),
     this.reminderMilestoneEnabled = const Value.absent(),
     this.hideAmounts = const Value.absent(),
+    this.insightsEnabled = const Value.absent(),
+    this.dismissedInsightsJson = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.syncStatus = const Value.absent(),
@@ -2180,6 +2276,8 @@ class SettingsCompanion extends UpdateCompanion<Setting> {
     this.reminderExpenseMinute = const Value.absent(),
     this.reminderMilestoneEnabled = const Value.absent(),
     this.hideAmounts = const Value.absent(),
+    this.insightsEnabled = const Value.absent(),
+    this.dismissedInsightsJson = const Value.absent(),
     required String createdAt,
     required String updatedAt,
     this.syncStatus = const Value.absent(),
@@ -2212,6 +2310,8 @@ class SettingsCompanion extends UpdateCompanion<Setting> {
     Expression<int>? reminderExpenseMinute,
     Expression<bool>? reminderMilestoneEnabled,
     Expression<bool>? hideAmounts,
+    Expression<bool>? insightsEnabled,
+    Expression<String>? dismissedInsightsJson,
     Expression<String>? createdAt,
     Expression<String>? updatedAt,
     Expression<String>? syncStatus,
@@ -2252,6 +2352,9 @@ class SettingsCompanion extends UpdateCompanion<Setting> {
       if (reminderMilestoneEnabled != null)
         'reminder_milestone_enabled': reminderMilestoneEnabled,
       if (hideAmounts != null) 'hide_amounts': hideAmounts,
+      if (insightsEnabled != null) 'insights_enabled': insightsEnabled,
+      if (dismissedInsightsJson != null)
+        'dismissed_insights_json': dismissedInsightsJson,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
       if (syncStatus != null) 'sync_status': syncStatus,
@@ -2283,6 +2386,8 @@ class SettingsCompanion extends UpdateCompanion<Setting> {
     Value<int>? reminderExpenseMinute,
     Value<bool>? reminderMilestoneEnabled,
     Value<bool>? hideAmounts,
+    Value<bool>? insightsEnabled,
+    Value<String?>? dismissedInsightsJson,
     Value<String>? createdAt,
     Value<String>? updatedAt,
     Value<String>? syncStatus,
@@ -2319,6 +2424,9 @@ class SettingsCompanion extends UpdateCompanion<Setting> {
       reminderMilestoneEnabled:
           reminderMilestoneEnabled ?? this.reminderMilestoneEnabled,
       hideAmounts: hideAmounts ?? this.hideAmounts,
+      insightsEnabled: insightsEnabled ?? this.insightsEnabled,
+      dismissedInsightsJson:
+          dismissedInsightsJson ?? this.dismissedInsightsJson,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       syncStatus: syncStatus ?? this.syncStatus,
@@ -2408,6 +2516,14 @@ class SettingsCompanion extends UpdateCompanion<Setting> {
     if (hideAmounts.present) {
       map['hide_amounts'] = Variable<bool>(hideAmounts.value);
     }
+    if (insightsEnabled.present) {
+      map['insights_enabled'] = Variable<bool>(insightsEnabled.value);
+    }
+    if (dismissedInsightsJson.present) {
+      map['dismissed_insights_json'] = Variable<String>(
+        dismissedInsightsJson.value,
+      );
+    }
     if (createdAt.present) {
       map['created_at'] = Variable<String>(createdAt.value);
     }
@@ -2453,6 +2569,8 @@ class SettingsCompanion extends UpdateCompanion<Setting> {
           ..write('reminderExpenseMinute: $reminderExpenseMinute, ')
           ..write('reminderMilestoneEnabled: $reminderMilestoneEnabled, ')
           ..write('hideAmounts: $hideAmounts, ')
+          ..write('insightsEnabled: $insightsEnabled, ')
+          ..write('dismissedInsightsJson: $dismissedInsightsJson, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('syncStatus: $syncStatus, ')
@@ -11583,6 +11701,8 @@ typedef $$SettingsTableCreateCompanionBuilder = SettingsCompanion Function({
   Value<int> reminderExpenseMinute,
   Value<bool> reminderMilestoneEnabled,
   Value<bool> hideAmounts,
+  Value<bool> insightsEnabled,
+  Value<String?> dismissedInsightsJson,
   required String createdAt,
   required String updatedAt,
   Value<String> syncStatus,
@@ -11612,6 +11732,8 @@ typedef $$SettingsTableUpdateCompanionBuilder = SettingsCompanion Function({
   Value<int> reminderExpenseMinute,
   Value<bool> reminderMilestoneEnabled,
   Value<bool> hideAmounts,
+  Value<bool> insightsEnabled,
+  Value<String?> dismissedInsightsJson,
   Value<String> createdAt,
   Value<String> updatedAt,
   Value<String> syncStatus,
@@ -11748,6 +11870,16 @@ class $$SettingsTableFilterComposer
 
   ColumnFilters<bool> get hideAmounts => $composableBuilder(
     column: $table.hideAmounts,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get insightsEnabled => $composableBuilder(
+    column: $table.insightsEnabled,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get dismissedInsightsJson => $composableBuilder(
+    column: $table.dismissedInsightsJson,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -11909,6 +12041,16 @@ class $$SettingsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get insightsEnabled => $composableBuilder(
+    column: $table.insightsEnabled,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get dismissedInsightsJson => $composableBuilder(
+    column: $table.dismissedInsightsJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
@@ -12065,6 +12207,16 @@ class $$SettingsTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<bool> get insightsEnabled => $composableBuilder(
+    column: $table.insightsEnabled,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get dismissedInsightsJson => $composableBuilder(
+    column: $table.dismissedInsightsJson,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<String> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
 
@@ -12155,6 +12307,8 @@ class $$SettingsTableTableManager
                 Value<int> reminderExpenseMinute = const Value.absent(),
                 Value<bool> reminderMilestoneEnabled = const Value.absent(),
                 Value<bool> hideAmounts = const Value.absent(),
+                Value<bool> insightsEnabled = const Value.absent(),
+                Value<String?> dismissedInsightsJson = const Value.absent(),
                 Value<String> createdAt = const Value.absent(),
                 Value<String> updatedAt = const Value.absent(),
                 Value<String> syncStatus = const Value.absent(),
@@ -12183,6 +12337,8 @@ class $$SettingsTableTableManager
                 reminderExpenseMinute: reminderExpenseMinute,
                 reminderMilestoneEnabled: reminderMilestoneEnabled,
                 hideAmounts: hideAmounts,
+                insightsEnabled: insightsEnabled,
+                dismissedInsightsJson: dismissedInsightsJson,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 syncStatus: syncStatus,
@@ -12213,6 +12369,8 @@ class $$SettingsTableTableManager
                 Value<int> reminderExpenseMinute = const Value.absent(),
                 Value<bool> reminderMilestoneEnabled = const Value.absent(),
                 Value<bool> hideAmounts = const Value.absent(),
+                Value<bool> insightsEnabled = const Value.absent(),
+                Value<String?> dismissedInsightsJson = const Value.absent(),
                 required String createdAt,
                 required String updatedAt,
                 Value<String> syncStatus = const Value.absent(),
@@ -12241,6 +12399,8 @@ class $$SettingsTableTableManager
                 reminderExpenseMinute: reminderExpenseMinute,
                 reminderMilestoneEnabled: reminderMilestoneEnabled,
                 hideAmounts: hideAmounts,
+                insightsEnabled: insightsEnabled,
+                dismissedInsightsJson: dismissedInsightsJson,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 syncStatus: syncStatus,

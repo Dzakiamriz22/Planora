@@ -168,6 +168,65 @@ class SettingsRepository {
     );
   }
 
+  Future<void> setInsightsEnabled(bool enabled) async {
+    final current = await getSettings();
+    await (_db.update(_db.settings)..where((t) => t.id.equals(current.id)))
+        .write(
+      SettingsCompanion(
+        insightsEnabled: Value(enabled),
+        updatedAt: Value(DateTime.now().toUtc().toIso8601String()),
+      ),
+    );
+  }
+
+  static Set<String> parseDismissedInsightIds(
+    String? rawJson,
+    String periodKey,
+  ) {
+    if (rawJson == null || rawJson.trim().isEmpty) return const {};
+    try {
+      final decoded = jsonDecode(rawJson);
+      if (decoded is! Map<String, dynamic>) return const {};
+      final list = decoded[periodKey];
+      if (list is! List) return const {};
+      return list.whereType<String>().toSet();
+    } catch (_) {
+      return const {};
+    }
+  }
+
+  Future<void> dismissInsightForPeriod({
+    required String periodKey,
+    required String insightId,
+  }) async {
+    final current = await getSettings();
+    final map = <String, List<String>>{};
+    final raw = current.dismissedInsightsJson;
+    if (raw != null && raw.trim().isNotEmpty) {
+      try {
+        final decoded = jsonDecode(raw);
+        if (decoded is Map<String, dynamic>) {
+          for (final entry in decoded.entries) {
+            if (entry.value is List) {
+              map[entry.key] = (entry.value as List).whereType<String>().toList();
+            }
+          }
+        }
+      } catch (_) {}
+    }
+    final list = map.putIfAbsent(periodKey, () => <String>[]);
+    if (!list.contains(insightId)) {
+      list.add(insightId);
+    }
+    await (_db.update(_db.settings)..where((t) => t.id.equals(current.id)))
+        .write(
+      SettingsCompanion(
+        dismissedInsightsJson: Value(jsonEncode(map)),
+        updatedAt: Value(DateTime.now().toUtc().toIso8601String()),
+      ),
+    );
+  }
+
   Future<void> updateReminderSettings({
     bool? reminderMonthlyEnabled,
     int? reminderMonthlyDay,
@@ -277,6 +336,8 @@ class SettingsRepository {
         'component_input_mode': settingsRow.componentInputMode,
         'quote_card_dismissed_month': settingsRow.quoteCardDismissedMonth,
         'hide_amounts': settingsRow.hideAmounts,
+        'insights_enabled': settingsRow.insightsEnabled,
+        'dismissed_insights_json': settingsRow.dismissedInsightsJson,
       },
       'portfolios': portfolios
           .map(
@@ -573,6 +634,12 @@ class SettingsRepository {
               ),
               hideAmounts: Value(
                 (settingsJson['hide_amounts'] as bool?) ?? false,
+              ),
+              insightsEnabled: Value(
+                (settingsJson['insights_enabled'] as bool?) ?? true,
+              ),
+              dismissedInsightsJson: Value(
+                settingsJson['dismissed_insights_json'] as String?,
               ),
               seedVersion: const Value(3),
               createdAt: nowIso,

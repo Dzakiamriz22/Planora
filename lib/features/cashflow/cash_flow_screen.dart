@@ -11,8 +11,10 @@ import 'package:planora/core/theme/planora_colors.dart';
 import 'package:planora/core/theme/planora_tokens.dart';
 import 'package:planora/data/db/app_database.dart';
 import 'package:planora/data/repositories/cash_flow_repository.dart';
+import 'package:planora/data/repositories/settings_repository.dart';
 import 'package:planora/features/cashflow/cash_flow_entry_sheet.dart';
 import 'package:planora/features/shared/planora_providers.dart';
+import 'package:planora/widgets/insight_pintar_section.dart';
 import 'package:planora/widgets/planora_charts.dart';
 import 'package:planora/widgets/planora_design_system.dart';
 import 'package:planora/widgets/planora_widgets.dart';
@@ -48,6 +50,10 @@ class _CashFlowScreenState extends ConsumerState<CashFlowScreen> {
     ref.watch(hideAmountsProvider);
     final summary = ref.watch(cashFlowMonthlySummaryProvider(_selectedMonth));
     final bars6m = ref.watch(cashFlowMonthlyBars6mProvider(_selectedMonth));
+    final cashFlowInsights = ref.watch(cashFlowInsightsProvider);
+    final now = DateTime.now();
+    final isCurrentMonth =
+        _selectedMonth.year == now.year && _selectedMonth.month == now.month;
     final rawTxs =
         ref.watch(cashFlowTransactionsStreamProvider).value ?? const [];
     final rawTxById = {for (final t in rawTxs) t.id: t};
@@ -295,6 +301,21 @@ class _CashFlowScreenState extends ConsumerState<CashFlowScreen> {
                 ],
               ),
             ),
+
+            if (isCurrentMonth && cashFlowInsights.isNotEmpty) ...[
+              const SizedBox(height: PlanoraSpacing.sm),
+              InsightPintarSection(
+                messages: cashFlowInsights,
+                onDismiss: (id) {
+                  ref
+                      .read(settingsRepositoryProvider)
+                      .dismissInsightForPeriod(
+                        periodKey: AppFormatters.toYearMonth(now),
+                        insightId: id,
+                      );
+                },
+              ),
+            ],
 
             if (summary.expenseActual > 0) ...[
               const SizedBox(height: PlanoraSpacing.sm),

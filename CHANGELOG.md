@@ -6,7 +6,14 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/), dan p
 
 ## [Unreleased]
 
+- **Skema DB:** `7` (naik dari `6` → `7` — penambahan kolom `insights_enabled` dan `dismissed_insights_json` pada tabel `settings` dengan migrasi idempoten)
+
 ### Added
+- **Insight Pintar L1 (PR 7 v3.5):**
+  - Arsitektur 3 lapis murni lokal tanpa internet, tanpa dependensi baru, dan tanpa model AI: `lib/core/calc/insight_calc.dart` (7 jenis katalog + ambang kecukupan data + prioritas 3 kategori), `lib/core/insights/insight_templates.dart`, dan `lib/core/insights/insight_service.dart` (`TemplatePolisher`).
+  - Aturan tampil terkunci: maksimal 3 kartu (1 *Perlu Perhatian*, 1 *Progres Baik*, 1 *Peluang*), data tidak cukup = area tidak tampil, penutupan kartu persisten per periode, menghormati Mode Privasi, dan membawa label tetap *"Otomatis dari data yang kamu catat — bukan nasihat keuangan."*
+  - Integrasi di Beranda, ringkasan relevan di Arus Kas, serta saklar **Insight Pintar** (default aktif) di Pengaturan.
+  - Pengujian unit, migrasi DB `6 → 7`, dan widget di `test/calc/insight_calc_test.dart`, `test/db/migration_v35_test.dart`, dan `test/widgets/v35_insight_pintar_test.dart`.
 - **Redesign Pengaturan v3.5 (PR 6):**
   - Mengelompokkan ulang `SettingsScreen` ke 6 grup topik sesuai Master Plan Bab 6.5: **Profil Keuangan**, **Privasi**, **Pengingat**, **Cadangan**, **Tampilan** (termasuk pemilih tema `Sistem` / `Terang` / `Gelap` berbasis token PR 1), dan **Tentang**.
   - Menambahkan keterangan akibat dalam bahasa awam di setiap baris pengaturan, mempertahankan konfirmasi ganda reset & format ekspor/impor JSON utuh, serta menyiapkan slot struktur nonaktif untuk saklar Insight Pintar (PR 7).
