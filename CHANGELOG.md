@@ -6,6 +6,9 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/), dan p
 
 ## [Unreleased]
 
+### Changed
+- **Dokumentasi & Preview `v3.5.0`:** memperbarui seluruh 9 tangkapan layar (`01-beranda.png` s.d. `09-form-plan.png`) serta menambahkan preview Mode Gelap (`10-mode-gelap.png`) di `docs/screenshots/` dan galeri `README.md` (menampilkan Design System hijau Planora, Insight Pintar L1, dan Mode Gelap).
+
 ## [3.5.0] - 2026-11-30
 
 - **Versi aplikasi:** `3.5.0+8`

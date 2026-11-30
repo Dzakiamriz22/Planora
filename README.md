@@ -48,11 +48,11 @@ Menyiapkan dana darurat, DP rumah, kendaraan, dan tabungan jangka panjang sekali
 | :---: | :---: | :---: | :---: | :---: |
 | <img src="docs/screenshots/01-beranda.png" alt="Beranda Planora" width="170" /> | <img src="docs/screenshots/03-portofolio.png" alt="Portofolio Planora" width="170" /> | <img src="docs/screenshots/04-plan.png" alt="Plan Planora" width="170" /> | <img src="docs/screenshots/05-arus-kas.png" alt="Arus Kas Planora" width="170" /> | <img src="docs/screenshots/06-pengaturan.png" alt="Pengaturan Planora" width="170" /> |
 
-### Mode Privasi, Detail Portofolio & Formulir
+### Mode Privasi, Mode Gelap, Detail Portofolio & Formulir
 
-| Mode Privasi (Beranda) | Detail Porto & Saham Lot | Form Portofolio | Form Plan |
-| :---: | :---: | :---: | :---: |
-| <img src="docs/screenshots/02-beranda-privasi.png" alt="Beranda Mode Privasi" width="195" /> | <img src="docs/screenshots/07-detail-porto.png" alt="Detail Porto dan Saham Lot" width="195" /> | <img src="docs/screenshots/08-form-porto.png" alt="Form Portofolio" width="195" /> | <img src="docs/screenshots/09-form-plan.png" alt="Form Plan" width="195" /> |
+| Mode Privasi (Beranda) | Mode Gelap (v3.5.0) | Detail Porto & Saham Lot | Form Portofolio | Form Plan |
+| :---: | :---: | :---: | :---: | :---: |
+| <img src="docs/screenshots/02-beranda-privasi.png" alt="Beranda Mode Privasi" width="170" /> | <img src="docs/screenshots/10-mode-gelap.png" alt="Beranda Mode Gelap" width="170" /> | <img src="docs/screenshots/07-detail-porto.png" alt="Detail Porto dan Saham Lot" width="170" /> | <img src="docs/screenshots/08-form-porto.png" alt="Form Portofolio" width="170" /> | <img src="docs/screenshots/09-form-plan.png" alt="Form Plan" width="170" /> |
 
 <sub>*Angka, transaksi, dan kode saham pada gambar di atas hanya contoh ilustrasi. Instalasi baru selalu dimulai dari keadaan kosong (`Rp 0`).*</sub>
 
