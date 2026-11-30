@@ -30,7 +30,7 @@ void main() {
   });
 
   group('v3.3 — Widget Test Arus Kas, 5 Tab, Mode Privasi, & 500 Transaksi', () {
-    testWidgets('BottomNav menampilkan 5 tab termasuk Arus Kas', (tester) async {
+    testWidgets('BottomNav menampilkan 5 tab termasuk Uang Keluar-Masuk', (tester) async {
       await tester.pumpWidget(
         MaterialApp(
           theme: AppTheme.light(),
@@ -43,10 +43,10 @@ void main() {
         ),
       );
       expect(find.text('Beranda'), findsOneWidget);
-      expect(find.text('Porto'), findsOneWidget);
-      expect(find.text('Plan'), findsOneWidget);
-      expect(find.text('Arus Kas'), findsOneWidget);
-      expect(find.text('Pengaturan'), findsOneWidget);
+      expect(find.text('Tujuan'), findsOneWidget);
+      expect(find.text('Rencana'), findsOneWidget);
+      expect(find.text('Uang Keluar-Masuk'), findsOneWidget);
+      expect(find.text('Lainnya'), findsOneWidget);
     });
 
     testWidgets(

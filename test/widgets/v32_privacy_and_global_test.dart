@@ -10,8 +10,10 @@ import 'package:planora/data/db/app_database.dart';
 import 'package:planora/data/db/database_provider.dart';
 import 'package:planora/data/repositories/portfolio_repository.dart';
 import 'package:planora/data/repositories/settings_repository.dart';
+import 'package:planora/features/home/global_composition_card.dart';
 import 'package:planora/features/home/home_screen.dart';
 import 'package:planora/features/settings/settings_screen.dart';
+import 'package:planora/features/shared/planora_providers.dart';
 import 'package:planora/widgets/rupiah_text_field.dart';
 
 class _CaptureGateway implements NotificationGateway {
@@ -114,7 +116,7 @@ void main() {
     });
 
     testWidgets(
-      'Beranda: tombol mata menyamarkan nominal tapi persen & Komposisi Semua Porto tetap tampil',
+      'Beranda: tombol mata di kartu total menyamarkan nominal tapi persen tetap tampil; GlobalCompositionCard teruji mandiri',
       (tester) async {
         final db = AppDatabase(NativeDatabase.memory());
         await db.ensureInitialized();
@@ -166,22 +168,55 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        // Awal: nominal terlihat & kartu Komposisi Semua Porto + catatan Tanpa Target tampil
+        // Awal: nominal terlihat & GlobalCompositionCard tidak lagi di Beranda
         expect(find.text('Rp 10.000.000'), findsWidgets);
-        expect(find.byKey(const Key('global_composition_card')), findsOneWidget);
-        expect(find.byKey(const Key('global_no_target_note')), findsOneWidget);
+        expect(find.byKey(const Key('global_composition_card')), findsNothing);
 
-        // Ketuk tombol mata -> nominal tersamarkan, persen tetap tampil
+        // Ketuk tombol mata di Kartu Total -> nominal tersamarkan, persen tetap tampil
         await tester.tap(find.byKey(const Key('privacy_toggle_button')));
         await tester.pumpAndSettle();
 
         expect(find.text(AppFormatters.maskedRupiah), findsWidgets);
         expect(find.text('Rp 10.000.000'), findsNothing);
-        expect(find.textContaining('10% dari target'), findsOneWidget);
+        expect(find.textContaining('%'), findsWidgets);
 
         // Persisten di DB
         final savedSetting = await SettingsRepository(db).getSettings();
         expect(savedSetting.hideAmounts, isTrue);
+
+        // Verifikasi GlobalCompositionCard mandiri tetap menghormati Mode Privasi
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              appDatabaseProvider.overrideWithValue(db),
+              notificationGatewayProvider.overrideWithValue(gateway),
+            ],
+            child: MaterialApp(
+              theme: AppTheme.light(),
+              home: Scaffold(
+                body: Consumer(
+                  builder: (context, ref, _) {
+                    final comp = ref.watch(globalCompositionProvider);
+                    final hide = ref.watch(hideAmountsProvider);
+                    return SingleChildScrollView(
+                      child: GlobalCompositionCard(
+                        composition: comp,
+                        hideAmounts: hide,
+                        onTapPortfolio: (_) {},
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.byKey(const Key('global_composition_card')), findsOneWidget);
+        expect(find.byKey(const Key('global_no_target_note')), findsOneWidget);
+        expect(find.textContaining('%'), findsWidgets);
+        expect(find.text('Rp 10.000.000'), findsNothing);
 
         await _disposeDb(tester, db);
       },

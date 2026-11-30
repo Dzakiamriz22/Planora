@@ -3,31 +3,132 @@ import 'dart:io';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:planora/core/calc/global_composition_calc.dart';
-import 'package:planora/core/calc/planora_calc.dart';
+import 'package:planora/core/calc/cash_flow_calc.dart';
+import 'package:planora/core/calc/insight_calc.dart';
 import 'package:planora/core/calc/planora_v22_calc.dart';
 import 'package:planora/core/format/formatters.dart';
+import 'package:planora/core/insights/insight_templates.dart';
 import 'package:planora/core/notifications/reminder_service.dart';
 import 'package:planora/core/theme/planora_colors.dart';
 import 'package:planora/core/theme/planora_tokens.dart';
 import 'package:planora/data/db/app_database.dart';
-import 'package:planora/data/repositories/plan_repository.dart';
-import 'package:planora/data/repositories/portfolio_repository.dart';
 import 'package:planora/data/repositories/settings_repository.dart';
 import 'package:planora/features/cashflow/cash_flow_entry_sheet.dart';
-import 'package:planora/features/home/global_composition_card.dart';
 import 'package:planora/features/portfolios/contribution_sheet.dart';
 import 'package:planora/features/shared/planora_providers.dart';
 import 'package:planora/widgets/insight_pintar_section.dart';
-import 'package:planora/widgets/planora_charts.dart';
 import 'package:planora/widgets/planora_design_system.dart';
 import 'package:planora/widgets/planora_widgets.dart';
-import 'package:planora/widgets/rebalance_dialog.dart';
 
 /// Kalimat asumsi proyeksi tunggal (Master Plan Bab 8 — dikunci).
 const String kPlanoraProjectionAssumptionText =
     'Estimasi berdasarkan rata-rata setoran 3 bulan terakhir. '
     'Tidak memperhitungkan perubahan harga atau return investasi.';
+
+class _SteppedMilestone {
+  const _SteppedMilestone({
+    required this.stepTarget,
+    required this.progressPct,
+    required this.isStepped,
+    required this.isAchieved,
+  });
+
+  final int stepTarget;
+  final double progressPct;
+  final bool isStepped;
+  final bool isAchieved;
+}
+
+/// Menghitung target bertahap (milestone berikutnya) agar target jauh terasa
+/// realistis dan bertahap (mis. Rp 1,5 M tampil tangga aktif terdekat dulu).
+_SteppedMilestone? _computeNextMilestone(int balance, int finalTarget) {
+  if (finalTarget <= 0) return null;
+  if (balance >= finalTarget) {
+    return _SteppedMilestone(
+      stepTarget: finalTarget,
+      progressPct: 100.0,
+      isStepped: false,
+      isAchieved: true,
+    );
+  }
+
+  // Untuk target besar (>= Rp 100 juta), gunakan tangga nominal bulat bertahap
+  const largeLadder = <int>[
+    5000000,
+    10000000,
+    25000000,
+    50000000,
+    100000000,
+    250000000,
+    500000000,
+    1000000000,
+  ];
+  if (finalTarget >= 100000000) {
+    for (final step in largeLadder) {
+      if (step > balance && step < finalTarget) {
+        return _SteppedMilestone(
+          stepTarget: step,
+          progressPct: ((balance / step) * 100.0).clamp(0.0, 100.0),
+          isStepped: true,
+          isAchieved: false,
+        );
+      }
+    }
+  }
+
+  // Untuk target menengah, gunakan tangga kuartal (25% / 50% / 75% / 100%)
+  for (final factor in const [0.25, 0.50, 0.75]) {
+    final step = (finalTarget * factor).round();
+    if (step > balance && step < finalTarget) {
+      return _SteppedMilestone(
+        stepTarget: step,
+        progressPct: ((balance / step) * 100.0).clamp(0.0, 100.0),
+        isStepped: true,
+        isAchieved: false,
+      );
+    }
+  }
+
+  return _SteppedMilestone(
+    stepTarget: finalTarget,
+    progressPct: ((balance / finalTarget) * 100.0).clamp(0.0, 100.0),
+    isStepped: false,
+    isAchieved: false,
+  );
+}
+
+/// Memilih maksimal 1 kartu Insight Pintar untuk Beranda.
+/// Prioritas Beranda: Alert > Opportunity > Progress.
+InsightMessage? _pickTopHomeInsight(List<InsightMessage> messages) {
+  if (messages.isEmpty) return null;
+  for (final cat in const [
+    InsightCategory.alert,
+    InsightCategory.opportunity,
+    InsightCategory.progress,
+  ]) {
+    final found = messages.where((m) => m.category == cat).firstOrNull;
+    if (found != null) return found;
+  }
+  return messages.first;
+}
+
+/// Mengurutkan tujuan untuk Beranda: target_date terdekat dulu, lalu progres terkecil.
+List<PortfolioSnapshot> _pickTopGoals(List<PortfolioSnapshot> snapshots) {
+  final sorted = [...snapshots]..sort((a, b) {
+      final da = a.targetDate;
+      final db = b.targetDate;
+      if (da != null && db != null) {
+        final cmp = da.compareTo(db);
+        if (cmp != 0) return cmp;
+      } else if (da != null) {
+        return -1;
+      } else if (db != null) {
+        return 1;
+      }
+      return a.progressPct.compareTo(b.progressPct);
+    });
+  return sorted.take(3).toList();
+}
 
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
@@ -37,16 +138,6 @@ class HomeScreen extends ConsumerStatefulWidget {
 }
 
 class _HomeScreenState extends ConsumerState<HomeScreen> {
-  DateTime _selectedMonth = DateTime(DateTime.now().year, DateTime.now().month);
-  int _chartMonths = 6; // 6 atau 12 bulan
-
-  void _shiftMonth(int delta) {
-    setState(() {
-      _selectedMonth =
-          DateTime(_selectedMonth.year, _selectedMonth.month + delta);
-    });
-  }
-
   Future<void> _toggleHideAmounts(bool nextValue) async {
     await ref.read(settingsRepositoryProvider).setHideAmounts(nextValue);
     final updated = await ref.read(settingsRepositoryProvider).getSettings();
@@ -62,7 +153,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   }
 
   Future<void> _openQuickDeposit(List<PortfolioSnapshot> snapshots) async {
-    if (snapshots.isEmpty) return;
+    if (snapshots.isEmpty) {
+      context.push('/portfolios/new');
+      return;
+    }
     if (snapshots.length == 1) {
       final p = snapshots.first.portfolio;
       await showContributionSheet(
@@ -77,8 +171,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
     final selected = await showPlanoraBottomSheet<PortfolioSnapshot>(
       context: context,
-      title: 'Pilih Portofolio',
-      subtitle: 'Pilih tujuan yang ingin kamu catat setorannya',
+      title: 'Pilih Tujuan',
+      subtitle: 'Pilih tujuan yang ingin kamu setor',
       builder: (ctx) => Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -120,68 +214,17 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     );
   }
 
-  Future<void> _showScaleDownDialog(
-    List<PortfolioSnapshot> snapshots,
-    FinancialSummary summary,
-  ) async {
-    final ceiling = summary.ceiling;
-    if (ceiling == null) return;
-
-    final result = PlanoraCalc.scaleAllToCeiling(
-      items: snapshots
-          .map(
-            (s) => RebalanceItem(
-              id: s.portfolio.id,
-              name: s.portfolio.name,
-              currentAmount: s.portfolio.monthlyPlan,
-            ),
-          )
-          .toList(),
-      ceilingAmount: ceiling,
-    );
-
-    final approved = await showRebalancePreviewDialog(
-      context,
-      result: result,
-      ceilingAmount: ceiling,
-      title: 'Sesuaikan Rencana ke Batas Nabung',
-      subtitle:
-          'Total rencana saat ini melebihi batas nabung sebesar ${AppFormatters.rupiah(summary.overCeilingBy)}. Seluruh porto akan diturunkan secara proporsional agar sesuai batas ${AppFormatters.rupiah(ceiling)}.',
-    );
-    if (!approved) return;
-
-    final updatedPlans = {
-      for (final ch in result.changes) ch.id: ch.newAmount,
-    };
-    await ref.read(portfolioRepositoryProvider).applyMonthlyPlans(updatedPlans);
-    await ref.read(planRepositoryProvider).scaleActivePlanToCeiling(ceiling);
-    if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Rencana setoran berhasil disesuaikan ke batas aman.'),
-        ),
-      );
+  String _savingEncouragement(int deposited, int planTotal) {
+    if (planTotal <= 0) {
+      return deposited > 0
+          ? 'Bagus! Setoran bulan ini sudah tercatat.'
+          : 'Atur rencana bulanan agar progres terlihat.';
     }
-  }
-
-  /// Satu estimasi utama berbasis rata-rata setoran 3 bulan terakhir (Bab 8).
-  String _buildPrimaryEstimateText(
-    FinancialSummary summary,
-    DashboardDataV22 dashboard,
-  ) {
-    if (summary.totalTarget <= 0) {
-      return 'Belum ada portofolio bertarget nominal untuk diperkirakan.';
-    }
-    final remaining = summary.totalTarget - summary.totalBalance;
-    if (remaining <= 0) {
-      return 'Semua target portofolio sudah tercapai.';
-    }
-    final avg3m = dashboard.avg3MonthsDeposit;
-    if (avg3m <= 0) {
-      return 'Catat setoran rutin agar Planora dapat memperkirakan waktu pencapaian target.';
-    }
-    final months = (remaining / avg3m).ceil();
-    return 'Target diperkirakan tercapai dalam $months bulan.';
+    final ratio = deposited / planTotal;
+    if (ratio >= 1.0) return 'Target tabungan bulan ini tercapai!';
+    if (ratio >= 0.7) return 'Sedikit lagi mencapai rencana bulan ini.';
+    if (deposited > 0) return 'Awal yang baik, lanjutkan bertahap.';
+    return 'Siap mulai setoran pertama bulan ini.';
   }
 
   @override
@@ -189,7 +232,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final summary = ref.watch(financialSummaryProvider);
     final snapshots = ref.watch(portfolioSnapshotsProvider);
     final dashboard = ref.watch(dashboardDataProvider);
-    final globalComp = ref.watch(globalCompositionProvider);
     final cashFlowNow = ref.watch(currentMonthCashFlowProvider);
     final smartInsights = ref.watch(smartInsightsProvider);
     final hideAmounts = ref.watch(hideAmountsProvider);
@@ -197,7 +239,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final setting = ref.watch(settingsStreamProvider).value;
     final notifAllowed =
         ref.watch(notificationPermissionStatusProvider).value ?? false;
-    final checklist = ref.watch(monthlyChecklistProvider(_selectedMonth));
     final tokens = context.planoraColors;
     final now = DateTime.now();
 
@@ -205,75 +246,30 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final greeting =
         (nickName != null && nickName.isNotEmpty) ? 'Halo, $nickName' : 'Halo';
 
-    if (snapshots.isEmpty) {
-      return Scaffold(
-        body: SafeArea(
-          child: ListView(
-            padding: PlanoraSpacing.pagePadding,
-            children: [
-              _HeaderRow(
-                greeting: greeting,
-                todayLabel: AppFormatters.shortDate(now),
-                profile: profile,
-                onTapProfile: () => context.push('/profile'),
-                onTapHistory: () => context.push('/history'),
-              ),
-              const SizedBox(height: PlanoraSpacing.xl),
-              PlanoraEmptyState(
-                icon: Icons.savings_outlined,
-                title: 'Belum ada portofolio',
-                nextStep:
-                    'Buat portofolio pertama untuk mulai mencatat target dan memantau setoran bulananmu.',
-                actionLabel: 'Buat porto pertama',
-                onAction: () => context.push('/portfolios/new'),
-              ),
-              if (!summary.hasCeiling) ...[
-                const SizedBox(height: PlanoraSpacing.sm),
-                PlanoraSecondaryButton(
-                  label: 'Atur Gaji & Biaya Hidup',
-                  onPressed: () => context.go('/settings'),
-                ),
-              ],
-            ],
-          ),
-        ),
-      );
-    }
+    final hasCashFlowThisMonth =
+        cashFlowNow.incomeActual > 0 || cashFlowNow.expenseActual > 0;
+    final topGoals = _pickTopGoals(snapshots);
+    final topInsight = _pickTopHomeInsight(smartInsights);
 
-    final completedCount = checklist.where((r) => r.isCompleted).length;
-    final ceiling = summary.ceiling;
-    final ceilingRatio = (ceiling != null && ceiling > 0)
-        ? (summary.totalMonthlyPlan / ceiling).clamp(0.0, 1.0)
-        : 0.0;
+    // Target bertahap terdekat di kaki kartu total
+    final nearestTargeted = topGoals
+        .where((s) => s.hasTarget && s.portfolio.category != 'no_target')
+        .firstOrNull;
+    final heroMilestone = nearestTargeted != null
+        ? _computeNextMilestone(
+            nearestTargeted.balance,
+            nearestTargeted.portfolio.savedTarget ?? 0,
+          )
+        : _computeNextMilestone(summary.totalBalance, summary.totalTarget);
 
-    final sortedInstruments = summary.instrumentSubtotals.entries.toList()
-      ..sort((a, b) => b.value.compareTo(a.value));
+    final savingRatio = dashboard.activePlanTotal > 0
+        ? (dashboard.thisMonthDeposit / dashboard.activePlanTotal)
+            .clamp(0.0, 1.0)
+        : (dashboard.thisMonthDeposit > 0 ? 1.0 : 0.0);
 
-    final ceilingChip = ceiling == null
-        ? PlanoraPill.gray('Belum diatur')
-        : (summary.isOverCeiling
-            ? PlanoraPill.danger('Melebihi batas')
-            : (summary.remainingCeiling == 0
-                ? PlanoraPill.green('Pas batas')
-                : PlanoraPill.green('Dalam batas')));
-
-    final areaPoints = _chartMonths == 12
-        ? dashboard.balanceSeries12m
-        : dashboard.balanceSeries6m;
-
-    final momText = dashboard.momDeltaAmount == 0
-        ? 'Sama dengan bulan lalu'
-        : (dashboard.momDeltaAmount > 0
-            ? '+${AppFormatters.rupiah(dashboard.momDeltaAmount)}'
-            : AppFormatters.rupiah(dashboard.momDeltaAmount));
-    final momPctText = dashboard.momDeltaPercent != null
-        ? ' (${dashboard.momDeltaPercent! >= 0 ? '+' : ''}${PlanoraV22Calc.formatPercent(dashboard.momDeltaPercent!)})'
-        : '';
-    final momSummary = dashboard.momDeltaAmount == 0
-        ? 'Sama seperti bulan lalu'
-        : '$momText$momPctText vs bulan lalu';
-
-    final primaryEstimateText = _buildPrimaryEstimateText(summary, dashboard);
+    final hasAnyTargetedGoal = topGoals.any(
+      (s) => s.hasTarget && s.portfolio.category != 'no_target',
+    );
 
     return Scaffold(
       body: SafeArea(
@@ -282,497 +278,349 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-            _HeaderRow(
-              greeting: greeting,
-              todayLabel: AppFormatters.shortDate(now),
-              profile: profile,
-              onTapProfile: () => context.push('/profile'),
-              onTapHistory: () => context.push('/history'),
-            ),
-
-            const SizedBox(height: PlanoraSpacing.md),
-
-            // 1. Ringkasan keuangan utama + Mode Privasi (Bab 6.1)
-            _TotalBalanceCard(
-              totalBalance: summary.totalBalance,
-              totalTarget: summary.totalTarget,
-              combinedPct: summary.combinedProgressPct,
-              momLabel: momSummary,
-              instrumentSubtotals: sortedInstruments,
-              globalSlices: globalComp.slices,
-              hideAmounts: hideAmounts,
-              onToggleHideAmounts: () => _toggleHideAmounts(!hideAmounts),
-            ),
-
-            // Insight Pintar L1 (maks. 3 kartu, kosong = tidak tampil — Bab 7.3)
-            if (smartInsights.isNotEmpty) ...[
-              const SizedBox(height: PlanoraSpacing.sm),
-              InsightPintarSection(
-                messages: smartInsights,
-                onTapPortfolio: (pid) => context.push('/portfolios/$pid'),
-                onDismiss: (id) {
-                  ref
-                      .read(settingsRepositoryProvider)
-                      .dismissInsightForPeriod(
-                        periodKey: AppFormatters.toYearMonth(now),
-                        insightId: id,
-                      );
-                },
+              // Header ringkas
+              _HeaderRow(
+                greeting: greeting,
+                todayLabel: AppFormatters.shortDate(now),
+                profile: profile,
+                onTapProfile: () => context.push('/profile'),
+                onTapHistory: () => context.push('/history'),
               ),
-            ],
 
-            // Kartu pengingat in-app saat izin notifikasi sistem belum aktif
-            if (setting != null &&
-                setting.reminderMonthlyEnabled &&
-                !notifAllowed) ...[
               const SizedBox(height: PlanoraSpacing.sm),
-              PlanoraNoteBox(
-                isWarning: true,
-                child: Row(
-                  key: const Key('in_app_reminder_card'),
-                  children: [
-                    Icon(
-                      Icons.notifications_off_outlined,
-                      size: 18,
-                      color: tokens.goldAccent,
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Pengingat Setoran Bulanan',
-                            style: PlanoraTypography.cardTitle(
-                              color: tokens.inkPrimary,
-                            ),
-                          ),
-                          Text(
-                            'Jadwal tanggal ${setting.reminderMonthlyDay} pukul ${setting.reminderMonthlyHour.toString().padLeft(2, '0')}.${setting.reminderMonthlyMinute.toString().padLeft(2, '0')} · Notifikasi belum aktif, tampil di sini.',
-                            style: PlanoraTypography.caption(
-                              color: tokens.inkMuted,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    TextButton(
-                      onPressed: () => context.go('/settings'),
-                      child: const Text('Atur'),
-                    ),
-                  ],
-                ),
+
+              // 1. Kartu Total: "Total uang kamu" (32sp bold) + tombol mata 48x48dp + milestone terdekat
+              _TotalMoneyCard(
+                totalBalance: summary.totalBalance,
+                goalsCount: snapshots.length,
+                nearestGoalName: nearestTargeted?.portfolio.name,
+                milestone: heroMilestone,
+                hideAmounts: hideAmounts,
+                onToggleHideAmounts: () => _toggleHideAmounts(!hideAmounts),
               ),
-            ],
 
-            const SizedBox(height: PlanoraSpacing.sm),
+              const SizedBox(height: PlanoraSpacing.sm),
 
-            // 2. Status Bulan Ini + Satu Estimasi Utama (Bab 6.1 & Bab 8)
-            PlanoraCard(
-              key: const Key('home_monthly_status_card'),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
+              // 2. Dua kartu kecil sejajar (atau panduan 1 aksi bila Arus Kas bulan ini = 0)
+              if (!hasCashFlowThisMonth) ...[
+                PlanoraCard(
+                  key: const Key('home_cashflow_empty_guide'),
+                  padding: PlanoraSpacing.cardPadding,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Expanded(
-                        child: Text(
-                          'Status Bulan Ini',
-                          style: PlanoraTypography.cardTitle(
-                            color: tokens.inkPrimary,
-                          ),
+                      Text(
+                        'Mulai dari 1 catatan dulu',
+                        style: PlanoraTypography.cardTitle(
+                          color: tokens.inkPrimary,
                         ),
                       ),
-                      PlanoraPill.gray(
-                        'Sisa ${dashboard.daysRemainingInMonth} hari',
+                      const SizedBox(height: PlanoraSpacing.xxs),
+                      Text(
+                        'Catat pemasukan atau pengeluaran pertamamu bulan ini agar sisa uang terlihat otomatis.',
+                        style: PlanoraTypography.caption(
+                          color: tokens.inkMuted,
+                        ),
+                      ),
+                      const SizedBox(height: PlanoraSpacing.sm),
+                      PlanoraSecondaryButton(
+                        key: const Key('home_first_transaction_button'),
+                        label: 'Catat Transaksi Pertama',
+                        icon: Icons.edit_note_rounded,
+                        onPressed: () => showCashFlowEntrySheet(context),
                       ),
                     ],
                   ),
-                  const SizedBox(height: PlanoraSpacing.xs),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                ),
+                const SizedBox(height: PlanoraSpacing.xs),
+                _SavedThisMonthCard(
+                  deposited: dashboard.thisMonthDeposit,
+                  planTotal: dashboard.activePlanTotal,
+                  ratio: savingRatio,
+                  encouragement: _savingEncouragement(
+                    dashboard.thisMonthDeposit,
+                    dashboard.activePlanTotal,
+                  ),
+                  onTap: () => context.go('/plans'),
+                ),
+              ] else ...[
+                IntrinsicHeight(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       Expanded(
-                        child: Text(
-                          dashboard.activePlanName ?? 'Belum ada Plan aktif',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: PlanoraTypography.caption(
-                            color: tokens.inkMuted,
+                        child: PlanoraCard(
+                          key: const Key('home_cashflow_card'),
+                          onTap: () => context.go('/cashflow'),
+                          padding: PlanoraSpacing.compactCardPadding,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text(
+                                'Sisa uang bulan ini',
+                                style: PlanoraTypography.caption(
+                                  color: tokens.inkMuted,
+                                  weight: FontWeight.w700,
+                                ),
+                              ),
+                              const SizedBox(height: 6),
+                              Text(
+                                AppFormatters.rupiah(cashFlowNow.remainingCash),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: PlanoraTypography.nominalMedium(
+                                  color: cashFlowNow.remainingCash < 0
+                                      ? tokens.danger
+                                      : tokens.inkPrimary,
+                                ),
+                              ),
+                              const SizedBox(height: 6),
+                              Text(
+                                'Masuk − Keluar − Ditabung',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: PlanoraTypography.caption(
+                                  color: tokens.inkMuted,
+                                ).copyWith(fontSize: 10.5),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: PlanoraSpacing.sm),
+                      Expanded(
+                        child: _SavedThisMonthCard(
+                          deposited: dashboard.thisMonthDeposit,
+                          planTotal: dashboard.activePlanTotal,
+                          ratio: savingRatio,
+                          encouragement: _savingEncouragement(
+                            dashboard.thisMonthDeposit,
+                            dashboard.activePlanTotal,
+                          ),
+                          compact: true,
+                          onTap: () => context.go('/plans'),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+
+              const SizedBox(height: PlanoraSpacing.sm),
+
+              // 3. SATU tombol utama (56dp, full-width, #0E5F43) + 2 aksi sekunder (48dp)
+              Column(
+                key: const Key('home_quick_actions'),
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  SizedBox(
+                    height: 56,
+                    width: double.infinity,
+                    child: FilledButton.icon(
+                      key: const Key('home_primary_expense_button'),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: PlanoraColors.greenBright,
+                        foregroundColor: Colors.white,
+                        minimumSize: const Size(double.infinity, 56),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: PlanoraRadius.buttonRadius,
+                        ),
+                      ),
+                      onPressed: () => showCashFlowEntrySheet(
+                        context,
+                        initialType: CashFlowCalc.typeExpense,
+                      ),
+                      icon: const Icon(Icons.remove_circle_outline, size: 20),
+                      label: const Text('Catat Pengeluaran'),
+                    ),
+                  ),
+                  const SizedBox(height: PlanoraSpacing.xs),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: PlanoraSecondaryButton(
+                          key: const Key('home_secondary_income_button'),
+                          label: 'Catat Pemasukan',
+                          onPressed: () => showCashFlowEntrySheet(
+                            context,
+                            initialType: CashFlowCalc.typeIncome,
                           ),
                         ),
                       ),
                       const SizedBox(width: PlanoraSpacing.xs),
-                      Text(
-                        '${AppFormatters.rupiah(dashboard.thisMonthDeposit)} / ${AppFormatters.rupiah(dashboard.activePlanTotal)}',
-                        style: PlanoraTypography.nominalSmall(
-                          color: tokens.inkPrimary,
+                      Expanded(
+                        child: PlanoraSecondaryButton(
+                          key: const Key('home_secondary_deposit_button'),
+                          label: 'Setor ke Tujuan',
+                          onPressed: () => _openQuickDeposit(snapshots),
                         ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: PlanoraSpacing.xs),
-                  PlanoraProgressBar(
-                    value: dashboard.activePlanTotal > 0
-                        ? (dashboard.thisMonthDeposit /
-                                dashboard.activePlanTotal)
-                            .clamp(0.0, 1.0)
-                        : (dashboard.thisMonthDeposit > 0 ? 1.0 : 0.0),
-                    status: PlanoraProgressStatus.normal,
-                  ),
-                  const SizedBox(height: PlanoraSpacing.sm),
-                  const Divider(),
-                  const SizedBox(height: PlanoraSpacing.sm),
-                  // Satu estimasi utama (Bab 8)
-                  Container(
-                    key: const Key('home_primary_estimate_box'),
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(PlanoraSpacing.sm),
-                    decoration: BoxDecoration(
-                      color: tokens.noteSuccessBg,
-                      borderRadius: PlanoraRadius.smRadius,
-                      border: Border.all(color: tokens.noteSuccessBorder),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
+                ],
+              ),
+
+              // Kartu pengingat in-app saat izin notifikasi sistem belum aktif
+              if (setting != null &&
+                  setting.reminderMonthlyEnabled &&
+                  !notifAllowed) ...[
+                const SizedBox(height: PlanoraSpacing.sm),
+                PlanoraNoteBox(
+                  isWarning: true,
+                  child: Row(
+                    key: const Key('in_app_reminder_card'),
+                    children: [
+                      Icon(
+                        Icons.notifications_off_outlined,
+                        size: 18,
+                        color: tokens.goldAccent,
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Icon(
-                              Icons.timeline_rounded,
-                              size: 16,
-                              color: tokens.primary,
-                            ),
-                            const SizedBox(width: 6),
                             Text(
-                              'ESTIMASI PENCAPAIAN',
-                              style: PlanoraTypography.microLabel(
-                                color: tokens.primary,
+                              'Pengingat Setoran Bulanan',
+                              style: PlanoraTypography.cardTitle(
+                                color: tokens.inkPrimary,
+                              ),
+                            ),
+                            Text(
+                              'Jadwal tanggal ${setting.reminderMonthlyDay} pukul ${setting.reminderMonthlyHour.toString().padLeft(2, '0')}.${setting.reminderMonthlyMinute.toString().padLeft(2, '0')} · Notifikasi belum aktif, tampil di sini.',
+                              style: PlanoraTypography.caption(
+                                color: tokens.inkMuted,
                               ),
                             ),
                           ],
                         ),
-                        const SizedBox(height: 4),
-                        Text(
-                          primaryEstimateText,
-                          style: PlanoraTypography.cardTitle(
-                            color: tokens.inkPrimary,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          kPlanoraProjectionAssumptionText,
-                          key: const Key('home_projection_assumption'),
-                          style: PlanoraTypography.caption(
-                            color: tokens.inkMuted,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: PlanoraSpacing.sm),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          'Batas Tabungan Bulanan',
-                          style: PlanoraTypography.caption(
-                            color: tokens.inkMuted,
-                            weight: FontWeight.w700,
-                          ),
-                        ),
                       ),
-                      ceilingChip,
+                      TextButton(
+                        onPressed: () => context.go('/settings'),
+                        child: const Text('Atur'),
+                      ),
                     ],
                   ),
-                  if (ceiling != null) ...[
-                    const SizedBox(height: 6),
-                    PlanoraProgressBar(
-                      value: ceilingRatio,
-                      status: summary.isOverCeiling
-                          ? PlanoraProgressStatus.danger
-                          : PlanoraProgressStatus.normal,
-                      height: 6,
-                    ),
-                    const SizedBox(height: 6),
+                ),
+              ],
+
+              // --- DI BAWAH LIPATAN ---
+
+              // Insight Pintar L1: MAKSIMAL 1 kartu di Beranda (Alert > Opportunity > Progress)
+              if (topInsight != null) ...[
+                const SizedBox(height: PlanoraSpacing.md),
+                InsightPintarSection(
+                  messages: [topInsight],
+                  onTapPortfolio: (pid) => context.push('/portfolios/$pid'),
+                  onDismiss: (id) {
+                    ref
+                        .read(settingsRepositoryProvider)
+                        .dismissInsightForPeriod(
+                          periodKey: AppFormatters.toYearMonth(now),
+                          insightId: id,
+                        );
+                  },
+                ),
+              ],
+
+              const SizedBox(height: PlanoraSpacing.md),
+
+              // "Tujuan kamu" (maks. 3 tujuan teratas + "Lihat semua")
+              if (snapshots.isEmpty) ...[
+                PlanoraCard(
+                  key: const Key('home_empty_goals_guide'),
+                  padding: PlanoraSpacing.cardPadding,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Container(
+                            width: 40,
+                            height: 40,
+                            decoration: BoxDecoration(
+                              color: tokens.activePillBg,
+                              borderRadius: PlanoraRadius.smRadius,
+                            ),
+                            child: Icon(
+                              Icons.shield_outlined,
+                              size: 20,
+                              color: tokens.activePillFg,
+                            ),
+                          ),
+                          const SizedBox(width: PlanoraSpacing.sm),
+                          Expanded(
+                            child: Text(
+                              'Mulai dari Dana Darurat',
+                              style: PlanoraTypography.cardTitle(
+                                color: tokens.inkPrimary,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: PlanoraSpacing.xs),
+                      Text(
+                        'Belum ada tujuan keuangan. Buat Dana Darurat sebagai tujuan pertamamu agar tabungan bulanan lebih terarah.',
+                        style: PlanoraTypography.body(color: tokens.inkMuted),
+                      ),
+                      const SizedBox(height: PlanoraSpacing.sm),
+                      PlanoraSecondaryButton(
+                        key: const Key('home_create_first_goal_button'),
+                        label: 'Buat Tujuan Dana Darurat',
+                        icon: Icons.add_rounded,
+                        onPressed: () => context.push('/portfolios/new'),
+                      ),
+                    ],
+                  ),
+                ),
+              ] else ...[
+                Column(
+                  key: const Key('home_top_goals_section'),
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Text(
-                          'Rencana ${AppFormatters.rupiah(summary.totalMonthlyPlan)}',
-                          style: PlanoraTypography.caption(
-                            color: tokens.inkMuted,
+                          'Tujuan kamu',
+                          style: PlanoraTypography.sectionTitle(
+                            color: tokens.inkPrimary,
                           ),
                         ),
-                        Text(
-                          'Batas ${AppFormatters.rupiah(ceiling)}/bln',
-                          style: PlanoraTypography.caption(
-                            color: tokens.inkPrimary,
-                            weight: FontWeight.w700,
-                          ),
+                        TextButton(
+                          key: const Key('home_see_all_goals_button'),
+                          onPressed: () => context.go('/portfolios'),
+                          child: const Text('Lihat semua'),
                         ),
                       ],
                     ),
-                    if (summary.isOverCeiling) ...[
+                    for (var i = 0; i < topGoals.length; i++) ...[
+                      if (i > 0) const SizedBox(height: PlanoraSpacing.xs),
+                      _HomeGoalCard(
+                        snapshot: topGoals[i],
+                        onTap: () => context
+                            .push('/portfolios/${topGoals[i].portfolio.id}'),
+                      ),
+                    ],
+                    if (hasAnyTargetedGoal) ...[
                       const SizedBox(height: PlanoraSpacing.xs),
-                      SizedBox(
-                        width: double.infinity,
-                        child: OutlinedButton(
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: tokens.danger,
-                            side: BorderSide(color: tokens.danger),
-                          ),
-                          onPressed: () =>
-                              _showScaleDownDialog(snapshots, summary),
-                          child: const Text(
-                            'Sesuaikan Rencana ke Batas Nabung',
-                          ),
+                      Text(
+                        kPlanoraProjectionAssumptionText,
+                        key: const Key('home_projection_assumption'),
+                        style: PlanoraTypography.caption(
+                          color: tokens.inkMuted,
                         ),
                       ),
                     ],
-                  ] else ...[
-                    const SizedBox(height: 4),
-                    InkWell(
-                      onTap: () => context.go('/settings'),
-                      child: Text(
-                        'Atur gaji & biaya hidup untuk batas nabung otomatis →',
-                        style: PlanoraTypography.caption(
-                          color: tokens.primary,
-                          weight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-
-            const SizedBox(height: PlanoraSpacing.sm),
-
-            // 3. Quick Actions — maksimal 1 primary action (Bab 6.1)
-            Column(
-              key: const Key('home_quick_actions'),
-              children: [
-                PlanoraPrimaryButton(
-                  key: const Key('home_primary_deposit_button'),
-                  label: 'Catat Setoran',
-                  icon: Icons.add_rounded,
-                  onPressed: () => _openQuickDeposit(snapshots),
-                ),
-                const SizedBox(height: PlanoraSpacing.xs),
-                Row(
-                  children: [
-                    Expanded(
-                      child: PlanoraSecondaryButton(
-                        label: 'Catat Arus Kas',
-                        icon: Icons.swap_vert_rounded,
-                        onPressed: () => showCashFlowEntrySheet(context),
-                      ),
-                    ),
-                    const SizedBox(width: PlanoraSpacing.xs),
-                    Expanded(
-                      child: PlanoraSecondaryButton(
-                        label: 'Lihat Plan',
-                        icon: Icons.checklist_rounded,
-                        onPressed: () => context.go('/plans'),
-                      ),
-                    ),
                   ],
                 ),
               ],
-            ),
-
-            const SizedBox(height: PlanoraSpacing.sm),
-
-            // 4. Kartu Arus Kas ringkas (Bab 6.1)
-            PlanoraCard(
-              key: const Key('home_cashflow_card'),
-              onTap: () => context.go('/cashflow'),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          'Arus Kas Bulan Ini',
-                          style: PlanoraTypography.cardTitle(
-                            color: tokens.inkPrimary,
-                          ),
-                        ),
-                      ),
-                      Text(
-                        'Lihat detail →',
-                        style: PlanoraTypography.caption(
-                          color: tokens.primary,
-                          weight: FontWeight.w700,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: PlanoraSpacing.xs),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: _CashFlowStatColumn(
-                          label: 'Masuk',
-                          value: AppFormatters.rupiah(cashFlowNow.incomeActual),
-                          valueColor: tokens.primary,
-                        ),
-                      ),
-                      Expanded(
-                        child: _CashFlowStatColumn(
-                          label: 'Keluar',
-                          value:
-                              AppFormatters.rupiah(cashFlowNow.expenseActual),
-                          valueColor: tokens.danger,
-                        ),
-                      ),
-                      Expanded(
-                        child: _CashFlowStatColumn(
-                          label: 'Sisa Kas',
-                          value:
-                              AppFormatters.rupiah(cashFlowNow.remainingCash),
-                          valueColor: cashFlowNow.remainingCash < 0
-                              ? tokens.danger
-                              : tokens.inkPrimary,
-                          alignEnd: true,
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-
-            // 5. Komposisi global ringkas (Bab 6.1)
-            if (!globalComp.isEmpty) ...[
-              const SizedBox(height: PlanoraSpacing.sm),
-              GlobalCompositionCard(
-                composition: globalComp,
-                hideAmounts: hideAmounts,
-                onTapPortfolio: (pid) => context.push('/portfolios/$pid'),
-              ),
-            ],
-
-            const SizedBox(height: PlanoraSpacing.sm),
-
-            // Grafik tren saldo minimal (menjawab pertanyaan nyata: tren 6/12 bln)
-            PlanoraMinimalChartCard(
-              title: 'Tren Total Saldo',
-              subtitle: 'Perkembangan saldo gabungan $_chartMonths bulan terakhir',
-              trailing: _SmallRangeToggle(
-                options: const [('6 Bln', 6), ('12 Bln', 12)],
-                selected: _chartMonths,
-                onSelect: (v) => setState(() => _chartMonths = v),
-              ),
-              chart: PlanoraBalanceAreaChart(
-                points: areaPoints,
-                height: 164,
-              ),
-            ),
-
-            if (checklist.isNotEmpty) ...[
-              const SizedBox(height: PlanoraSpacing.sm),
-              PlanoraCard(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            'Setoran Bulan Ini',
-                            style: PlanoraTypography.cardTitle(
-                              color: tokens.inkPrimary,
-                            ),
-                          ),
-                        ),
-                        InkWell(
-                          onTap: () => _shiftMonth(-1),
-                          borderRadius: PlanoraRadius.xsRadius,
-                          child: const Padding(
-                            padding: EdgeInsets.all(4),
-                            child: Icon(Icons.chevron_left, size: 18),
-                          ),
-                        ),
-                        PlanoraPill.gray(
-                          '$completedCount dari ${checklist.length}',
-                        ),
-                        if (_selectedMonth.year != now.year ||
-                            _selectedMonth.month != now.month)
-                          InkWell(
-                            onTap: () => _shiftMonth(1),
-                            borderRadius: PlanoraRadius.xsRadius,
-                            child: const Padding(
-                              padding: EdgeInsets.all(4),
-                              child: Icon(Icons.chevron_right, size: 18),
-                            ),
-                          ),
-                      ],
-                    ),
-                    const SizedBox(height: 6),
-                    for (var i = 0; i < checklist.length; i++) ...[
-                      if (i > 0) const Divider(),
-                      _ChecklistRowTile(
-                        row: checklist[i],
-                        onTap: () => showContributionSheet(
-                          context,
-                          ref: ref,
-                          portfolioId: checklist[i].portfolio.id,
-                          portfolioName: checklist[i].portfolio.name,
-                          suggestedAmount: checklist[i].isCompleted
-                              ? checklist[i].monthlyPlan
-                              : (checklist[i].monthlyPlan -
-                                      checklist[i].deposited)
-                                  .clamp(0, checklist[i].monthlyPlan),
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-            ],
             ],
           ),
         ),
       ),
-    );
-  }
-}
-
-class _CashFlowStatColumn extends StatelessWidget {
-  const _CashFlowStatColumn({
-    required this.label,
-    required this.value,
-    required this.valueColor,
-    this.alignEnd = false,
-  });
-
-  final String label;
-  final String value;
-  final Color valueColor;
-  final bool alignEnd;
-
-  @override
-  Widget build(BuildContext context) {
-    final tokens = context.planoraColors;
-    return Column(
-      crossAxisAlignment:
-          alignEnd ? CrossAxisAlignment.end : CrossAxisAlignment.start,
-      children: [
-        Text(
-          label,
-          style: PlanoraTypography.caption(color: tokens.inkMuted),
-        ),
-        const SizedBox(height: 2),
-        Text(
-          value,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: PlanoraTypography.nominalSmall(color: valueColor),
-        ),
-      ],
     );
   }
 }
@@ -805,28 +653,34 @@ class _HeaderRow extends StatelessWidget {
         InkWell(
           onTap: onTapProfile,
           borderRadius: PlanoraRadius.pillRadius,
-          child: CircleAvatar(
-            radius: 20,
-            backgroundColor: PlanoraColors.primary,
-            backgroundImage:
-                hasPhoto ? FileImage(File(profile!.avatarPath!)) : null,
-            child: hasPhoto
-                ? null
-                : (nick.isNotEmpty
-                    ? Text(
-                        nick.substring(0, 1).toUpperCase(),
-                        style: PlanoraTypography.appBarTitle(
-                          color: Colors.white,
-                        ),
-                      )
-                    : const Icon(
-                        Icons.person_outline,
-                        size: 20,
-                        color: Colors.white,
-                      )),
+          child: SizedBox(
+            width: 48,
+            height: 48,
+            child: Center(
+              child: CircleAvatar(
+                radius: 20,
+                backgroundColor: PlanoraColors.primary,
+                backgroundImage:
+                    hasPhoto ? FileImage(File(profile!.avatarPath!)) : null,
+                child: hasPhoto
+                    ? null
+                    : (nick.isNotEmpty
+                        ? Text(
+                            nick.substring(0, 1).toUpperCase(),
+                            style: PlanoraTypography.appBarTitle(
+                              color: Colors.white,
+                            ),
+                          )
+                        : const Icon(
+                            Icons.person_outline,
+                            size: 20,
+                            color: Colors.white,
+                          )),
+              ),
+            ),
           ),
         ),
-        const SizedBox(width: 10),
+        const SizedBox(width: PlanoraSpacing.xs),
         Expanded(
           child: InkWell(
             onTap: onTapProfile,
@@ -852,7 +706,7 @@ class _HeaderRow extends StatelessWidget {
         ),
         PlanoraAppBarIconButton(
           icon: Icons.history_rounded,
-          tooltip: 'Riwayat setoran global',
+          tooltip: 'Riwayat setoran',
           onPressed: onTapHistory,
         ),
       ],
@@ -860,258 +714,336 @@ class _HeaderRow extends StatelessWidget {
   }
 }
 
-class _TotalBalanceCard extends StatelessWidget {
-  const _TotalBalanceCard({
+class _TotalMoneyCard extends StatelessWidget {
+  const _TotalMoneyCard({
     required this.totalBalance,
-    required this.totalTarget,
-    required this.combinedPct,
-    required this.momLabel,
-    required this.instrumentSubtotals,
-    required this.globalSlices,
+    required this.goalsCount,
+    required this.nearestGoalName,
+    required this.milestone,
     required this.hideAmounts,
     required this.onToggleHideAmounts,
   });
 
   final int totalBalance;
-  final int totalTarget;
-  final double combinedPct;
-  final String momLabel;
-  final List<MapEntry<String, int>> instrumentSubtotals;
-  final List<GlobalInstrumentSlice> globalSlices;
+  final int goalsCount;
+  final String? nearestGoalName;
+  final _SteppedMilestone? milestone;
   final bool hideAmounts;
   final VoidCallback onToggleHideAmounts;
 
   @override
   Widget build(BuildContext context) {
-    final pctByNorm = {
-      for (final s in globalSlices)
-        s.instrumentType.trim().toLowerCase(): s.actualPercent,
-    };
+    final sourceSubtitle = goalsCount == 0
+        ? 'Belum ada tujuan yang dicatat'
+        : 'Terkumpul dari $goalsCount tujuan yang kamu catat';
 
     return Container(
+      key: const Key('home_total_card'),
       decoration: BoxDecoration(
         color: PlanoraColors.primary,
-        borderRadius: PlanoraRadius.cardRadius,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: PlanoraColors.greenBright,
+          width: 1,
+        ),
       ),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(18, 18, 18, 16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Flexible(
-                  child: Text(
-                    'TOTAL SALDO PORTOFOLIO',
-                    overflow: TextOverflow.ellipsis,
-                    style: PlanoraTypography.microLabel(
-                      color: PlanoraColors.balanceLabel,
-                    ),
+      padding: const EdgeInsets.fromLTRB(18, 16, 12, 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Total uang kamu',
+                  style: PlanoraTypography.body(
+                    color: PlanoraColors.balanceLabel,
+                    weight: FontWeight.w600,
                   ),
                 ),
-                if (totalTarget > 0) ...[
-                  const SizedBox(width: PlanoraSpacing.xs),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 3,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.14),
-                      borderRadius: PlanoraRadius.pillRadius,
-                    ),
-                    child: Text(
-                      '${PlanoraV22Calc.formatPercent(combinedPct)} dari target',
-                      style: PlanoraTypography.chipLabel(color: Colors.white),
-                    ),
-                  ),
-                ],
-              ],
+              ),
+              IconButton(
+                key: const Key('privacy_toggle_button'),
+                constraints: const BoxConstraints(
+                  minWidth: 48,
+                  minHeight: 48,
+                ),
+                tooltip: hideAmounts
+                    ? 'Tampilkan nominal'
+                    : 'Sembunyikan nominal',
+                onPressed: onToggleHideAmounts,
+                icon: Icon(
+                  hideAmounts
+                      ? Icons.visibility_off_outlined
+                      : Icons.visibility_outlined,
+                  color: PlanoraColors.balanceText,
+                  size: 22,
+                ),
+              ),
+            ],
+          ),
+          Padding(
+            padding: const EdgeInsets.only(right: 6),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                AppFormatters.rupiah(totalBalance),
+                key: const Key('home_total_amount_text'),
+                style: const TextStyle(
+                  fontFamily: 'Sora',
+                  fontSize: 32,
+                  fontWeight: FontWeight.w800,
+                  color: PlanoraColors.balanceText,
+                  letterSpacing: -0.8,
+                  fontFeatures: PlanoraTypography.tabularFigures,
+                ),
+              ),
             ),
-            const SizedBox(height: PlanoraSpacing.xxs),
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    AppFormatters.rupiah(totalBalance),
-                    style: PlanoraTypography.nominalHero(
-                      color: PlanoraColors.balanceText,
-                    ),
-                  ),
-                ),
-                IconButton(
-                  key: const Key('privacy_toggle_button'),
-                  tooltip: hideAmounts
-                      ? 'Tampilkan nominal'
-                      : 'Sembunyikan nominal',
-                  onPressed: onToggleHideAmounts,
-                  icon: Icon(
-                    hideAmounts
-                        ? Icons.visibility_off_outlined
-                        : Icons.visibility_outlined,
-                    color: Colors.white.withValues(alpha: 0.9),
-                    size: 21,
-                  ),
-                  visualDensity: VisualDensity.compact,
-                ),
-              ],
-            ),
-            const SizedBox(height: 6),
-            Text(
-              totalTarget > 0
-                  ? 'Target gabungan ${AppFormatters.rupiah(totalTarget)} · $momLabel'
-                  : momLabel,
+          ),
+          const SizedBox(height: 4),
+          Padding(
+            padding: const EdgeInsets.only(right: 6),
+            child: Text(
+              sourceSubtitle,
               style: PlanoraTypography.caption(
                 color: PlanoraColors.balanceLabel,
               ),
             ),
-            if (instrumentSubtotals.isNotEmpty) ...[
-              const SizedBox(height: PlanoraSpacing.sm),
-              Wrap(
-                spacing: PlanoraSpacing.xs,
-                runSpacing: PlanoraSpacing.xs,
-                children: instrumentSubtotals.map((entry) {
-                  final pct = pctByNorm[entry.key.trim().toLowerCase()] ?? 0.0;
-                  return Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 6,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.10),
-                      borderRadius: PlanoraRadius.smRadius,
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          pct > 0
-                              ? '${entry.key.toUpperCase()} · ${PlanoraV22Calc.formatPercent(pct)}'
-                              : entry.key.toUpperCase(),
-                          style: PlanoraTypography.microLabel(
+          ),
+          if (milestone != null) ...[
+            const SizedBox(height: 14),
+            Padding(
+              padding: const EdgeInsets.only(right: 6),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Expanded(
+                        child: Text(
+                          milestone!.isAchieved
+                              ? 'Target terdekat tercapai'
+                              : (nearestGoalName != null
+                                  ? 'Menuju tangga ${AppFormatters.rupiah(milestone!.stepTarget)} ($nearestGoalName)'
+                                  : 'Menuju tangga ${AppFormatters.rupiah(milestone!.stepTarget)}'),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: PlanoraTypography.caption(
                             color: PlanoraColors.balanceLabel,
                           ),
                         ),
-                        const SizedBox(height: 2),
-                        Text(
-                          AppFormatters.rupiah(entry.value),
-                          style: PlanoraTypography.nominalSmall(
-                            color: Colors.white,
-                          ),
+                      ),
+                      const SizedBox(width: PlanoraSpacing.xs),
+                      Text(
+                        PlanoraV22Calc.formatPercent(milestone!.progressPct),
+                        style: PlanoraTypography.chipLabel(
+                          color: PlanoraColors.balanceText,
                         ),
-                      ],
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  ClipRRect(
+                    borderRadius: PlanoraRadius.pillRadius,
+                    child: SizedBox(
+                      height: 6,
+                      width: double.infinity,
+                      child: Stack(
+                        children: [
+                          Container(
+                            color: Colors.white.withValues(alpha: 0.16),
+                          ),
+                          if (milestone!.progressPct > 0)
+                            FractionallySizedBox(
+                              widthFactor: (milestone!.progressPct / 100.0)
+                                  .clamp(0.03, 1.0),
+                              child: Container(
+                                decoration: BoxDecoration(
+                                  color: PlanoraColors.gold,
+                                  borderRadius: PlanoraRadius.pillRadius,
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
                     ),
-                  );
-                }).toList(),
+                  ),
+                ],
               ),
-            ],
+            ),
           ],
-        ),
+        ],
       ),
     );
   }
 }
 
-class _SmallRangeToggle extends StatelessWidget {
-  const _SmallRangeToggle({
-    required this.options,
-    required this.selected,
-    required this.onSelect,
+class _SavedThisMonthCard extends StatelessWidget {
+  const _SavedThisMonthCard({
+    required this.deposited,
+    required this.planTotal,
+    required this.ratio,
+    required this.encouragement,
+    required this.onTap,
+    this.compact = false,
   });
 
-  final List<(String, int)> options;
-  final int selected;
-  final ValueChanged<int> onSelect;
+  final int deposited;
+  final int planTotal;
+  final double ratio;
+  final String encouragement;
+  final VoidCallback onTap;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
     final tokens = context.planoraColors;
-    return Container(
-      padding: const EdgeInsets.all(2),
-      decoration: BoxDecoration(
-        color: tokens.chipNeutralBg,
-        borderRadius: PlanoraRadius.xsRadius,
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: options.map((opt) {
-          final isSel = opt.$2 == selected;
-          return InkWell(
-            onTap: () => onSelect(opt.$2),
-            borderRadius: BorderRadius.circular(6),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-              decoration: BoxDecoration(
-                color: isSel ? tokens.cardBg : Colors.transparent,
-                borderRadius: BorderRadius.circular(6),
-              ),
-              child: Text(
-                opt.$1,
-                style: PlanoraTypography.chipLabel(
-                  color: isSel ? tokens.primary : tokens.inkMuted,
-                ),
-              ),
+    return PlanoraCard(
+      key: const Key('home_saved_this_month_card'),
+      onTap: onTap,
+      padding: compact
+          ? PlanoraSpacing.compactCardPadding
+          : PlanoraSpacing.cardPadding,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(
+            'Ditabung bulan ini',
+            style: PlanoraTypography.caption(
+              color: tokens.inkMuted,
+              weight: FontWeight.w700,
             ),
-          );
-        }).toList(),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            planTotal > 0
+                ? '${AppFormatters.rupiah(deposited)} / ${AppFormatters.rupiah(planTotal)}'
+                : AppFormatters.rupiah(deposited),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: PlanoraTypography.nominalSmall(color: tokens.inkPrimary),
+          ),
+          const SizedBox(height: 6),
+          PlanoraProgressBar(
+            value: ratio,
+            status: PlanoraProgressStatus.normal,
+            height: 6,
+          ),
+          const SizedBox(height: 6),
+          Text(
+            encouragement,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: PlanoraTypography.caption(
+              color: tokens.inkMuted,
+            ).copyWith(fontSize: 10.5),
+          ),
+        ],
       ),
     );
   }
 }
 
-class _ChecklistRowTile extends StatelessWidget {
-  const _ChecklistRowTile({required this.row, required this.onTap});
+class _HomeGoalCard extends StatelessWidget {
+  const _HomeGoalCard({
+    required this.snapshot,
+    required this.onTap,
+  });
 
-  final ChecklistRow row;
+  final PortfolioSnapshot snapshot;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
+    final p = snapshot.portfolio;
     final tokens = context.planoraColors;
-    final done = row.isCompleted;
-    return InkWell(
+    final isNoTarget = p.category == 'no_target' || !snapshot.hasTarget;
+    final milestone = isNoTarget
+        ? null
+        : _computeNextMilestone(snapshot.balance, p.savedTarget ?? 0);
+
+    final statusPill = switch (snapshot.projectionV22.status) {
+      PortfolioTrackStatusV22.achieved => PlanoraPill.green('Tercapai'),
+      PortfolioTrackStatusV22.notStarted => PlanoraPill.gray('Belum Mulai'),
+      PortfolioTrackStatusV22.onTrack => PlanoraPill.green('Di jalur'),
+      PortfolioTrackStatusV22.offTrack => PlanoraPill.yellow('Perlu dorongan'),
+    };
+
+    String estimateLabel;
+    if (isNoTarget) {
+      estimateLabel = 'Tabungan rutin berjalan';
+    } else if (snapshot.projectionV22.status ==
+        PortfolioTrackStatusV22.achieved) {
+      estimateLabel = 'Target tercapai';
+    } else if (snapshot.projectionV22.averageRate3m > 0 &&
+        snapshot.remaining > 0) {
+      final months =
+          (snapshot.remaining / snapshot.projectionV22.averageRate3m).ceil();
+      estimateLabel = 'Diperkirakan tercapai dalam $months bulan';
+    } else {
+      estimateLabel = 'Belum cukup data setoran 3 bln';
+    }
+
+    return PlanoraCard(
       onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 8),
-        child: Row(
-          children: [
-            Container(
-              width: 22,
-              height: 22,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: done ? tokens.primary : Colors.transparent,
-                border: Border.all(
-                  color: done ? tokens.primary : tokens.inputBorder,
-                  width: 1.8,
+      padding: PlanoraSpacing.compactCardPadding,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              PortfolioDot(color: Color(p.color), size: 10),
+              const SizedBox(width: PlanoraSpacing.xs),
+              Expanded(
+                child: Text(
+                  p.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: PlanoraTypography.cardTitle(color: tokens.inkPrimary),
                 ),
               ),
-              child: done
-                  ? Icon(Icons.check, size: 14, color: tokens.onPrimary)
-                  : null,
-            ),
-            const SizedBox(width: 10),
-            PortfolioDot(color: Color(row.portfolio.color)),
-            const SizedBox(width: PlanoraSpacing.xs),
-            Expanded(
-              child: Text(
-                row.portfolio.name,
-                style: PlanoraTypography.body(
-                  color: tokens.inkPrimary,
-                  weight: FontWeight.w700,
+              const SizedBox(width: PlanoraSpacing.xs),
+              statusPill,
+            ],
+          ),
+          const SizedBox(height: PlanoraSpacing.xs),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                AppFormatters.rupiah(snapshot.balance),
+                style: PlanoraTypography.nominalSmall(color: tokens.inkPrimary),
+              ),
+              if (milestone != null)
+                Flexible(
+                  child: Text(
+                    milestone.isStepped
+                        ? 'Tangga ${AppFormatters.rupiah(milestone.stepTarget)} · ${PlanoraV22Calc.formatPercent(milestone.progressPct)}'
+                        : 'Target ${AppFormatters.rupiah(milestone.stepTarget)} · ${PlanoraV22Calc.formatPercent(milestone.progressPct)}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: PlanoraTypography.caption(color: tokens.inkMuted),
+                  ),
                 ),
-              ),
-            ),
-            Text(
-              AppFormatters.rupiah(row.monthlyPlan),
-              style: PlanoraTypography.nominalSmall(
-                color: done ? tokens.inkPrimary : tokens.inkMuted,
-              ),
+            ],
+          ),
+          if (milestone != null) ...[
+            const SizedBox(height: 6),
+            PlanoraProgressBar(
+              value: milestone.progressPct / 100.0,
+              status: PlanoraProgressStatus.normal,
+              height: 6,
             ),
           ],
-        ),
+          const SizedBox(height: 6),
+          Text(
+            estimateLabel,
+            style: PlanoraTypography.caption(color: tokens.inkMuted),
+          ),
+        ],
       ),
     );
   }
