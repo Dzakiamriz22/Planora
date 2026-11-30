@@ -1430,7 +1430,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                               ),
                             ),
                             Text(
-                              'Versi 3.3.0 · Penyimpanan lokal, tanpa internet dan tanpa pelacakan.',
+                              'Versi 3.5.0 · Penyimpanan lokal, tanpa internet dan tanpa pelacakan.',
                               style: PlanoraTypography.caption(
                                 color: tokens.inkMuted,
                               ),

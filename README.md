@@ -5,15 +5,15 @@
 
   <p>
     <a href="https://github.com/Dzakiamriz22/Planora/releases/latest">
-      <img src="https://img.shields.io/badge/Unduh_APK-v3.3.0-0B4A34?style=for-the-badge&logo=android&logoColor=white" alt="Unduh APK Planora v3.3.0" />
+      <img src="https://img.shields.io/badge/Unduh_APK-v3.5.0-0B4A34?style=for-the-badge&logo=android&logoColor=white" alt="Unduh APK Planora v3.5.0" />
     </a>
   </p>
 
   <p>
-    <img src="https://img.shields.io/badge/Versi-3.3.0-0B4A34?style=flat-square" alt="Versi 3.3.0" />
+    <img src="https://img.shields.io/badge/Versi-3.5.0-0B4A34?style=flat-square" alt="Versi 3.5.0" />
     <img src="https://img.shields.io/badge/Android-Offline-3DDC84?style=flat-square&logo=android&logoColor=white" alt="Android Offline" />
     <img src="https://img.shields.io/badge/Flutter-3.50+-02569B?style=flat-square&logo=flutter&logoColor=white" alt="Flutter" />
-    <img src="https://img.shields.io/badge/Skema_DB-v6-43524A?style=flat-square" alt="Skema DB v6" />
+    <img src="https://img.shields.io/badge/Skema_DB-v7-43524A?style=flat-square" alt="Skema DB v7" />
     <img src="https://img.shields.io/badge/Lisensi-MIT-43524A?style=flat-square" alt="Lisensi MIT" />
   </p>
 </div>
@@ -60,7 +60,7 @@ Menyiapkan dana darurat, DP rumah, kendaraan, dan tabungan jangka panjang sekali
 
 ## Unduh & Pasang di Android
 
-1. **Unduh APK terbaru:** [Planora-v3.3.0.apk](https://github.com/Dzakiamriz22/Planora/releases/download/v3.3.0/Planora-v3.3.0.apk) *(atau pilih rilis di halaman [Releases](https://github.com/Dzakiamriz22/Planora/releases/latest))*.
+1. **Unduh APK terbaru:** [Planora-v3.5.0.apk](https://github.com/Dzakiamriz22/Planora/releases/download/v3.5.0/Planora-v3.5.0.apk) *(atau pilih rilis di halaman [Releases](https://github.com/Dzakiamriz22/Planora/releases/latest))*.
 2. Buka file `.apk` di HP Android kamu lalu pilih **Instal / Update** *(data dari versi lama otomatis termigrasi aman)*.
 3. Jika diminta izin *Instal aplikasi dari sumber tidak dikenal*, izinkan untuk melanjutkan pemasangan.
 
