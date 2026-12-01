@@ -1,4 +1,4 @@
-# Arsitektur & Skema Database Planora (v3.6.1)
+# Arsitektur & Skema Database Planora (v3.6.2)
 
 Dokumen ini merangkum struktur kode, lapisan perhitungan, skema database SQLite (Drift), dan aturan privasi yang berjalan di kode Planora saat ini.
 

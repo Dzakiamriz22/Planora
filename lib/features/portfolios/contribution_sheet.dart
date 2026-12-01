@@ -10,6 +10,7 @@ import 'package:planora/core/theme/chart_tokens.dart';
 import 'package:planora/data/db/app_database.dart';
 import 'package:planora/data/repositories/portfolio_repository.dart';
 import 'package:planora/data/repositories/settings_repository.dart';
+import 'package:planora/features/portfolios/stock_transaction_sheets.dart';
 import 'package:planora/features/shared/planora_providers.dart';
 import 'package:planora/widgets/planora_widgets.dart';
 import 'package:planora/widgets/rupiah_text_field.dart';
@@ -22,6 +23,20 @@ Future<void> showContributionSheet(
   Contribution? existing,
   int? suggestedAmount,
 }) async {
+  if (existing == null) {
+    final snap = ref
+        .read(portfolioSnapshotsProvider)
+        .where((s) => s.portfolio.id == portfolioId)
+        .firstOrNull;
+    if (snap != null && snap.isStockOnly && snap.primaryStockComponent != null) {
+      await showBuyStockSheet(
+        context,
+        ref: ref,
+        componentId: snap.primaryStockComponent!.id,
+      );
+      return;
+    }
+  }
   await showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,

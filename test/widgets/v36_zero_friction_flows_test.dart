@@ -13,6 +13,7 @@ import 'package:planora/data/repositories/settings_repository.dart';
 import 'package:planora/data/repositories/stock_repository.dart';
 import 'package:planora/features/cashflow/cash_flow_screen.dart';
 import 'package:planora/features/plans/plan_form_screen.dart';
+import 'package:planora/features/portfolios/portfolio_detail_screen.dart';
 import 'package:planora/features/portfolios/stock_transaction_sheets.dart';
 import 'package:planora/features/shared/quick_record_sheet.dart';
 
@@ -374,5 +375,144 @@ void main() {
 
       await _disposeDb(tester, db);
     });
+
+    testWidgets(
+      'QuickRecordSheet Nabung: kantong khusus saham tidak punya input nominal dan membuka BuyStockSheet',
+      (tester) async {
+        final db = AppDatabase(NativeDatabase.memory());
+        await db.ensureInitialized();
+        final portoRepo = PortfolioRepository(db);
+
+        final pNominal = await portoRepo.createPortfolio(
+          name: 'Dana Darurat',
+          category: 'cash',
+          savedTarget: 10000000,
+          monthlyPlan: 500000,
+          annualReturnPct: 5,
+          icon: 'savings',
+          color: 0xFF0E5F43,
+          initialComponents: const [
+            ComponentDraft(instrumentType: 'RDPU', targetPercent: 100),
+          ],
+        );
+        final pStock = await portoRepo.createPortfolio(
+          name: 'Saham Bluechip',
+          category: 'investment',
+          savedTarget: 50000000,
+          monthlyPlan: 1000000,
+          annualReturnPct: 10,
+          icon: 'trending_up',
+          color: 0xFF2563EB,
+          initialComponents: const [
+            ComponentDraft(
+              instrumentType: 'Saham langsung',
+              targetPercent: 100,
+            ),
+          ],
+        );
+
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [appDatabaseProvider.overrideWithValue(db)],
+            child: MaterialApp(
+              theme: AppTheme.light(),
+              home: Scaffold(
+                body: Consumer(
+                  builder: (ctx, ref, _) => ElevatedButton(
+                    onPressed: () => showQuickRecordSheet(
+                      ctx,
+                      ref: ref,
+                      initialTab: 2,
+                    ),
+                    child: const Text('Buka Nabung'),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.text('Buka Nabung'));
+        await tester.pumpAndSettle();
+
+        // Kantong nominal punya TextField Rp, kantong khusus saham TIDAK punya
+        expect(find.byKey(Key('multi_deposit_field_$pNominal')), findsOneWidget);
+        expect(find.byKey(Key('multi_deposit_field_$pStock')), findsNothing);
+        expect(
+          find.byKey(Key('multi_deposit_buy_stock_$pStock')),
+          findsOneWidget,
+        );
+
+        // Ketuk "Beli Saham" pada baris kantong saham -> langsung buka BuyStockSheet
+        await tester.ensureVisible(
+          find.byKey(Key('multi_deposit_buy_stock_$pStock')),
+        );
+        await tester.tap(find.byKey(Key('multi_deposit_buy_stock_$pStock')));
+        await tester.pumpAndSettle();
+
+        expect(find.byKey(const Key('stock_ticker_field')), findsOneWidget);
+        expect(find.byKey(const Key('stock_lot_field')), findsOneWidget);
+        expect(find.byKey(const Key('stock_price_field')), findsOneWidget);
+
+        await _disposeDb(tester, db);
+      },
+    );
+
+    testWidgets(
+      'PortfolioDetailScreen: kantong khusus saham menampilkan tombol utama Beli Saham (bukan Setor nominal)',
+      (tester) async {
+        final db = AppDatabase(NativeDatabase.memory());
+        await db.ensureInitialized();
+        final portoRepo = PortfolioRepository(db);
+
+        final pStock = await portoRepo.createPortfolio(
+          name: 'Porto Saham',
+          category: 'investment',
+          savedTarget: 50000000,
+          monthlyPlan: 1000000,
+          annualReturnPct: 10,
+          icon: 'trending_up',
+          color: 0xFF0E5F43,
+          initialComponents: const [
+            ComponentDraft(
+              instrumentType: 'Saham langsung',
+              targetPercent: 100,
+            ),
+          ],
+        );
+
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [appDatabaseProvider.overrideWithValue(db)],
+            child: MaterialApp(
+              theme: AppTheme.light(),
+              home: PortfolioDetailScreen(portfolioId: pStock),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(
+          find.byKey(const Key('portfolio_detail_primary_buy_stock_button')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const Key('portfolio_detail_primary_deposit_button')),
+          findsNothing,
+        );
+
+        // Ketuk tombol utama Beli Saham -> membuka form lot (bukan form nominal Rp)
+        await tester.tap(
+          find.byKey(const Key('portfolio_detail_primary_buy_stock_button')),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.byKey(const Key('stock_ticker_field')), findsOneWidget);
+        expect(find.byKey(const Key('stock_lot_field')), findsOneWidget);
+
+        await _disposeDb(tester, db);
+      },
+    );
   });
 }

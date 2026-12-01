@@ -5,12 +5,12 @@
 
   <p>
     <a href="https://github.com/Dzakiamriz22/Planora/releases/latest">
-      <img src="https://img.shields.io/badge/Unduh_APK-v3.6.1-0B4A34?style=for-the-badge&logo=android&logoColor=white" alt="Unduh APK Planora v3.6.1" />
+      <img src="https://img.shields.io/badge/Unduh_APK-v3.6.2-0B4A34?style=for-the-badge&logo=android&logoColor=white" alt="Unduh APK Planora v3.6.2" />
     </a>
   </p>
 
   <p>
-    <img src="https://img.shields.io/badge/Versi-3.6.1-0B4A34?style=flat-square" alt="Versi 3.6.1" />
+    <img src="https://img.shields.io/badge/Versi-3.6.2-0B4A34?style=flat-square" alt="Versi 3.6.2" />
     <img src="https://img.shields.io/badge/Android-Offline-3DDC84?style=flat-square&logo=android&logoColor=white" alt="Android Offline" />
     <img src="https://img.shields.io/badge/Flutter-3.50+-02569B?style=flat-square&logo=flutter&logoColor=white" alt="Flutter" />
     <img src="https://img.shields.io/badge/Skema_DB-v7-43524A?style=flat-square" alt="Skema DB v7" />
@@ -29,10 +29,10 @@ Menyiapkan dana darurat, DP rumah, kendaraan, dan tabungan jangka panjang sekali
 ### Fitur Utama
 
 - **Navigasi 4 Tab + Tombol `+` Tengah & Catat Cepat ≤ 5 Detik** — Menu bawah ringkas (**Beranda | Tabungan | `[+]` | Transaksi | Profil**). Menekan `+` dari layar mana pun langsung membuka lembar **Catat Cepat 3-tab** (*Belanja | Masuk | Nabung*) dengan 4 chip 1-ketuk (*Bensin 50 rb*, *Makan 25 rb*, *Kopi 18 rb*, *Parkir 5 rb*) + tombol **Batalkan** (Undo), serta deteksi kategori otomatis lokal dari catatan.
-- **Setor Multi-Kantong & 1 Kantong Sekaligus** — Setor ke semua **Kantong Tabungan** lewat input *Total yang mau disetor* + preset cepat (*Sisa target*, *Penuh 1 bln*, *Rp 1 jt*) di mana nominal tiap kantong tetap bebas diedit per baris, atau setor cepat ke 1 kantong tertentu dari halaman detailnya.
+- **Setor Multi-Kantong & 1 Kantong Sekaligus** — Setor ke semua **Kantong Tabungan** lewat input *Total yang mau disetor* + preset cepat (*Sisa target*, *Penuh 1 bln*, *Rp 1 jt*) di mana nominal tiap kantong tetap bebas diedit per baris, atau setor cepat ke 1 kantong tertentu dari halaman detailnya. Kantong khusus saham otomatis diarahkan ke form **Beli Saham (lot)** tanpa input nominal rupiah.
 - **Batas Tabungan Bulanan & Atur Jatah Nabung (Bagi Gaji)** — Bagi dana tabungan bulanan lewat mode **% Persen** (slider, donut live, preset cepat, tombol *Pas-kan ke 100%*) atau **Rp Nominal** yang tersimpan tepat, lengkap dengan hitungan langsung **`Gaji − Nabung = Sisa buat kebutuhan harian`**.
 - **Uangmu Tersimpan di Mana (Komposisi Instrumen Per Kantong & Global)** — Atur porsi instrumen (RDPU, Obligasi, Campuran, RD Saham, Emas, Kas, Deposito, atau custom) per kantong, lalu pantau sebaran seluruh aset di bagian atas tab **Tabungan**.
-- **Saham Langsung Berbasis Lot (`1 lot = 100 lembar`) + Penjaga Salah Ketik** — Catat beli/jual saham berdasarkan kode saham, jumlah lot, dan harga per lembar dengan perhitungan harga beli rata-rata (average cost), total modal, serta **Penjaga Salah Ketik** yang menahan simpan jika harga menyimpang `≥ 50%` dari rata-rata beli.
+- **Saham Langsung Berbasis Lot (`1 lot = 100 lembar`) + Penjaga Salah Ketik** — Catat beli/jual saham berdasarkan kode saham, jumlah lot, dan harga per lembar langsung dari tombol utama detail kantong saham maupun tab **Nabung** Catat Cepat, lengkap dengan perhitungan harga beli rata-rata (average cost), total modal, serta **Penjaga Salah Ketik** yang menahan simpan jika harga menyimpang `≥ 50%` dari rata-rata beli.
 - **Transaksi Harian & Filter 1-Ketuk** — Pantau **Boleh dipakai bulan ini** (`Masuk − Belanja − Nabung`), status budget (*Masih aman* / *Mulai hati-hati* / *Melewati batas*), donut kategori, grafik 6 bulan vs budget, serta filter 1-ketuk (**Semua | Belanja | Uang Masuk**).
 - **Insight Pintar (Aturan & Statistik Lokal)** — Menampilkan maksimal 1 kartu ringkasan prioritas di Beranda (`Perlu Perhatian > Peluang > Progres Baik`) dan ringkasan relevan di Transaksi berdasarkan data yang kamu catat sendiri — 100% lokal tanpa internet, menghormati Mode Privasi, dan bisa dimatikan kapan saja di Profil.
 - **Mode Privasi (Sembunyikan Saldo)** — Ketuk tombol pil *Sembunyikan* di Kartu Total Beranda atau saklar di Profil untuk menyamarkan seluruh angka rupiah (`Rp ••••••`) di layar, grafik, hingga isi notifikasi — sementara persentase, progress bar, dan status tetap terbaca.
@@ -60,7 +60,7 @@ Menyiapkan dana darurat, DP rumah, kendaraan, dan tabungan jangka panjang sekali
 
 ## Unduh & Pasang di Android
 
-1. **Unduh APK terbaru:** [Planora-v3.6.1.apk](https://github.com/Dzakiamriz22/Planora/releases/download/v3.6.1/Planora-v3.6.1.apk) *(atau pilih rilis di halaman [Releases](https://github.com/Dzakiamriz22/Planora/releases/latest))*.
+1. **Unduh APK terbaru:** [Planora-v3.6.2.apk](https://github.com/Dzakiamriz22/Planora/releases/download/v3.6.2/Planora-v3.6.2.apk) *(atau pilih rilis di halaman [Releases](https://github.com/Dzakiamriz22/Planora/releases/latest))*.
 2. Buka file `.apk` di HP Android kamu lalu pilih **Instal / Update** *(data dari versi lama otomatis termigrasi aman)*.
 3. Jika diminta izin *Instal aplikasi dari sumber tidak dikenal*, izinkan untuk melanjutkan pemasangan.
 
