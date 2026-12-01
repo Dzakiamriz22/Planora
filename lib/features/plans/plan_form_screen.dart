@@ -777,6 +777,55 @@ class _PlanFormScreenState extends ConsumerState<PlanFormScreen> {
                               valueColor: tokens.primary,
                               verticalPadding: 6,
                             ),
+                            if (summary.monthlySalary != null) ...[
+                              const Divider(),
+                              Builder(
+                                builder: (_) {
+                                  final sisaHarian =
+                                      summary.monthlySalary! - totalPlan;
+                                  return Container(
+                                    key: const Key('plan_salary_remaining_box'),
+                                    margin: const EdgeInsets.only(top: 6),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 12,
+                                      vertical: 10,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: sisaHarian >= 0
+                                          ? tokens.activePillBg
+                                          : tokens.dangerSoft,
+                                      borderRadius: PlanoraRadius.smRadius,
+                                    ),
+                                    child: Row(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.spaceBetween,
+                                      children: [
+                                        Expanded(
+                                          child: Text(
+                                            'Gaji − Nabung = Sisa buat kebutuhan harian',
+                                            style: PlanoraTypography.caption(
+                                              color: sisaHarian >= 0
+                                                  ? tokens.activePillFg
+                                                  : tokens.danger,
+                                              weight: FontWeight.w700,
+                                            ),
+                                          ),
+                                        ),
+                                        const SizedBox(width: 8),
+                                        Text(
+                                          AppFormatters.rupiah(sisaHarian),
+                                          style: PlanoraTypography.nominalSmall(
+                                            color: sisaHarian >= 0
+                                                ? tokens.activePillFg
+                                                : tokens.danger,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  );
+                                },
+                              ),
+                            ],
                           ],
                         ),
                       ),

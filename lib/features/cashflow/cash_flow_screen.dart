@@ -28,6 +28,7 @@ class CashFlowScreen extends ConsumerStatefulWidget {
 
 class _CashFlowScreenState extends ConsumerState<CashFlowScreen> {
   DateTime _selectedMonth = DateTime(DateTime.now().year, DateTime.now().month);
+  String _txFilter = 'all'; // 'all' | 'expense' | 'income'
 
   void _shiftMonth(int delta) {
     setState(() {
@@ -386,113 +387,211 @@ class _CashFlowScreenState extends ConsumerState<CashFlowScreen> {
             ],
 
             const SizedBox(height: 14),
-            Text(
-              'RIWAYAT TRANSAKSI',
-              style: PlanoraTypography.microLabel(color: tokens.inkMuted),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  'RIWAYAT TRANSAKSI',
+                  style: PlanoraTypography.microLabel(color: tokens.inkMuted),
+                ),
+                Builder(
+                  builder: (_) {
+                    final filteredItems = summary.dayGroups
+                        .expand((g) => g.items)
+                        .where(
+                          (item) =>
+                              _txFilter == 'all' ||
+                              (_txFilter == 'income' && item.isIncome) ||
+                              (_txFilter == 'expense' && !item.isIncome),
+                        )
+                        .toList();
+                    final filterTotal = filteredItems.fold<int>(
+                      0,
+                      (acc, it) => acc + it.amount,
+                    );
+                    return Text(
+                      '${filteredItems.length} transaksi · ${AppFormatters.rupiah(filterTotal)}',
+                      key: const Key('cashflow_filter_summary'),
+                      style: PlanoraTypography.caption(
+                        color: tokens.inkMuted,
+                        weight: FontWeight.w700,
+                      ),
+                    );
+                  },
+                ),
+              ],
+            ),
+            const SizedBox(height: PlanoraSpacing.xs),
+            Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              children: [
+                for (final opt in const [
+                  (id: 'all', keyName: 'cashflow_filter_all', label: 'Semua'),
+                  (
+                    id: 'expense',
+                    keyName: 'cashflow_filter_expense',
+                    label: 'Belanja',
+                  ),
+                  (
+                    id: 'income',
+                    keyName: 'cashflow_filter_income',
+                    label: 'Uang Masuk',
+                  ),
+                ])
+                  ChoiceChip(
+                    key: Key(opt.keyName),
+                    label: Text(opt.label),
+                    selected: _txFilter == opt.id,
+                    selectedColor: PlanoraColors.primary,
+                    labelStyle: PlanoraTypography.caption(
+                      color: _txFilter == opt.id
+                          ? Colors.white
+                          : tokens.inkPrimary,
+                      weight: FontWeight.w700,
+                    ),
+                    onSelected: (_) => setState(() => _txFilter = opt.id),
+                  ),
+              ],
             ),
             const SizedBox(height: PlanoraSpacing.xs),
 
-            if (summary.dayGroups.isEmpty)
-              PlanoraEmptyState(
-                icon: Icons.swap_vert_rounded,
-                title: 'Belum ada transaksi di bulan ini',
-                nextStep:
-                    'Tekan tombol Catat untuk mencatat pemasukan atau pengeluaran dalam maksimal 3 ketukan.',
-              )
-            else
-              for (final group in summary.dayGroups) ...[
-                Padding(
-                  padding: const EdgeInsets.only(top: 6, bottom: 6),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        AppFormatters.shortDate(group.date),
-                        style: AppTheme.manrope(
-                          size: 12,
-                          weight: FontWeight.w800,
-                          color: cs.onSurfaceVariant,
+            Builder(
+              builder: (_) {
+                final filteredGroups = summary.dayGroups
+                    .map((g) {
+                      final items = g.items
+                          .where(
+                            (item) =>
+                                _txFilter == 'all' ||
+                                (_txFilter == 'income' && item.isIncome) ||
+                                (_txFilter == 'expense' && !item.isIncome),
+                          )
+                          .toList();
+                      return (group: g, items: items);
+                    })
+                    .where((entry) => entry.items.isNotEmpty)
+                    .toList();
+
+                if (filteredGroups.isEmpty) {
+                  return PlanoraEmptyState(
+                    icon: Icons.swap_vert_rounded,
+                    title: summary.dayGroups.isEmpty
+                        ? 'Belum ada transaksi di bulan ini'
+                        : 'Tidak ada transaksi untuk filter ini',
+                    nextStep: summary.dayGroups.isEmpty
+                        ? 'Tekan tombol Catat untuk mencatat pemasukan atau pengeluaran dalam maksimal 3 ketukan.'
+                        : 'Pilih filter "Semua" untuk melihat seluruh transaksi bulan ini.',
+                  );
+                }
+
+                return Column(
+                  children: [
+                    for (final entry in filteredGroups) ...[
+                      Padding(
+                        padding: const EdgeInsets.only(top: 6, bottom: 6),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              AppFormatters.shortDate(entry.group.date),
+                              style: AppTheme.manrope(
+                                size: 12,
+                                weight: FontWeight.w800,
+                                color: cs.onSurfaceVariant,
+                              ),
+                            ),
+                            Text(
+                              '${entry.group.dayIncome > 0 && _txFilter != 'expense' ? '+${AppFormatters.rupiah(entry.group.dayIncome)} ' : ''}'
+                              '${entry.group.dayExpense > 0 && _txFilter != 'income' ? '−${AppFormatters.rupiah(entry.group.dayExpense)}' : ''}',
+                              style: AppTheme.manrope(
+                                size: 11.5,
+                                weight: FontWeight.w700,
+                                color: cs.onSurfaceVariant,
+                                tabular: true,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                      Text(
-                        '${group.dayIncome > 0 ? '+${AppFormatters.rupiah(group.dayIncome)} ' : ''}'
-                        '${group.dayExpense > 0 ? '−${AppFormatters.rupiah(group.dayExpense)}' : ''}',
-                        style: AppTheme.manrope(
-                          size: 11.5,
-                          weight: FontWeight.w700,
-                          color: cs.onSurfaceVariant,
-                          tabular: true,
+                      PlanoraCard(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 6,
                         ),
-                      ),
-                    ],
-                  ),
-                ),
-                PlanoraCard(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                  child: Column(
-                    children: [
-                      for (var i = 0; i < group.items.length; i++) ...[
-                        if (i > 0) const Divider(height: 1),
-                        ListTile(
-                          contentPadding: EdgeInsets.zero,
-                          dense: true,
-                          leading: Container(
-                            width: 34,
-                            height: 34,
-                            decoration: BoxDecoration(
-                              color: Color(group.items[i].categoryColor)
-                                  .withValues(alpha: 0.14),
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            child: Icon(
-                              cashFlowIconData(group.items[i].categoryIcon),
-                              size: 18,
-                              color: Color(group.items[i].categoryColor),
-                            ),
-                          ),
-                          title: Text(
-                            group.items[i].categoryName,
-                            style: AppTheme.manrope(
-                              size: 13.5,
-                              weight: FontWeight.w700,
-                              color: cs.onSurface,
-                            ),
-                          ),
-                          subtitle: group.items[i].note != null
-                              ? Text(
-                                  group.items[i].note!,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: AppTheme.manrope(
-                                    size: 11.5,
-                                    color: cs.onSurfaceVariant,
+                        child: Column(
+                          children: [
+                            for (var i = 0; i < entry.items.length; i++) ...[
+                              if (i > 0) const Divider(height: 1),
+                              ListTile(
+                                contentPadding: EdgeInsets.zero,
+                                dense: true,
+                                leading: Container(
+                                  width: 34,
+                                  height: 34,
+                                  decoration: BoxDecoration(
+                                    color: Color(entry.items[i].categoryColor)
+                                        .withValues(alpha: 0.14),
+                                    borderRadius: BorderRadius.circular(10),
                                   ),
-                                )
-                              : null,
-                          trailing: Text(
-                            '${group.items[i].isIncome ? '+' : '−'}${AppFormatters.rupiah(group.items[i].amount)}',
-                            style: AppTheme.manrope(
-                              size: 13,
-                              weight: FontWeight.w800,
-                              color: group.items[i].isIncome
-                                  ? tokens.primary
-                                  : tokens.danger,
-                              tabular: true,
-                            ),
-                          ),
-                          onTap: () {
-                            final raw = rawTxById[group.items[i].id];
-                            if (raw != null) {
-                              showCashFlowEntrySheet(context, existing: raw);
-                            }
-                          },
+                                  child: Icon(
+                                    cashFlowIconData(
+                                      entry.items[i].categoryIcon,
+                                    ),
+                                    size: 18,
+                                    color: Color(entry.items[i].categoryColor),
+                                  ),
+                                ),
+                                title: Text(
+                                  entry.items[i].categoryName,
+                                  style: AppTheme.manrope(
+                                    size: 13.5,
+                                    weight: FontWeight.w700,
+                                    color: cs.onSurface,
+                                  ),
+                                ),
+                                subtitle: entry.items[i].note != null
+                                    ? Text(
+                                        entry.items[i].note!,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: AppTheme.manrope(
+                                          size: 11.5,
+                                          color: cs.onSurfaceVariant,
+                                        ),
+                                      )
+                                    : null,
+                                trailing: Text(
+                                  '${entry.items[i].isIncome ? '+' : '−'}${AppFormatters.rupiah(entry.items[i].amount)}',
+                                  style: AppTheme.manrope(
+                                    size: 13,
+                                    weight: FontWeight.w800,
+                                    color: entry.items[i].isIncome
+                                        ? tokens.primary
+                                        : tokens.danger,
+                                    tabular: true,
+                                  ),
+                                ),
+                                onTap: () {
+                                  final raw = rawTxById[entry.items[i].id];
+                                  if (raw != null) {
+                                    showCashFlowEntrySheet(
+                                      context,
+                                      existing: raw,
+                                    );
+                                  }
+                                },
+                              ),
+                            ],
+                          ],
                         ),
-                      ],
+                      ),
+                      const SizedBox(height: 8),
                     ],
-                  ),
-                ),
-                const SizedBox(height: 8),
-              ],
+                  ],
+                );
+              },
+            ),
           ],
         ),
       ),

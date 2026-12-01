@@ -204,6 +204,11 @@ class _BuyStockSheetState extends ConsumerState<BuyStockSheet> {
     final cs = Theme.of(context).colorScheme;
     final knownTickers =
         ref.watch(knownStockTickersProvider).value ?? const <String>[];
+    final ledger = ref.watch(componentStockLedgerProvider(widget.componentId));
+    final normalizedTicker = StockLotCalc.normalizeTicker(_tickerCtrl.text);
+    final existingPos = ledger.activePositions
+        .where((p) => p.ticker == normalizedTicker)
+        .firstOrNull;
 
     final tickerErr = _tickerCtrl.text.isEmpty
         ? null
@@ -219,6 +224,11 @@ class _BuyStockSheetState extends ConsumerState<BuyStockSheet> {
         ? null
         : StockLotCalc.validatePricePerShare(parsedPrice);
     final priceValid = StockLotCalc.validatePricePerShare(parsedPrice) == null;
+
+    final existingAvgPrice = existingPos?.averagePrice ?? 0.0;
+    final hasTypoPriceDeviation = parsedPrice > 0 &&
+        existingAvgPrice > 0 &&
+        ((parsedPrice - existingAvgPrice).abs() / existingAvgPrice) >= 0.5;
 
     final dateErr = StockLotCalc.validateTransactionDate(_selectedDate);
     final totalModal = StockLotCalc.transactionModal(
@@ -390,6 +400,21 @@ class _BuyStockSheetState extends ConsumerState<BuyStockSheet> {
                 style: AppTheme.manrope(
                   size: 11.5,
                   color: PlanoraColors.danger,
+                ),
+              ),
+            ],
+            if (hasTypoPriceDeviation) ...[
+              const SizedBox(height: 8),
+              PlanoraNoteBox(
+                isWarning: true,
+                child: Text(
+                  'Penjaga salah ketik: harga ${AppFormatters.rupiah(parsedPrice)} berbeda ≥50% dari harga beli rata-rata ${StockLotCalc.formatAveragePrice(existingAvgPrice)}. Pastikan nominal sudah benar.',
+                  key: const Key('stock_typo_guard_warning'),
+                  style: AppTheme.manrope(
+                    size: 12,
+                    weight: FontWeight.w700,
+                    color: PlanoraColors.danger,
+                  ),
                 ),
               ),
             ],
@@ -595,6 +620,11 @@ class _SellStockSheetState extends ConsumerState<SellStockSheet> {
         ? null
         : StockLotCalc.validatePricePerShare(parsedPrice);
     final priceValid = StockLotCalc.validatePricePerShare(parsedPrice) == null;
+
+    final existingAvgPrice = pos.averagePrice;
+    final hasTypoPriceDeviation = parsedPrice > 0 &&
+        existingAvgPrice > 0 &&
+        ((parsedPrice - existingAvgPrice).abs() / existingAvgPrice) >= 0.5;
     final dateErr = StockLotCalc.validateTransactionDate(_selectedDate);
 
     final previewSell = (lotErr == null && parsedLots != null)
@@ -698,6 +728,21 @@ class _SellStockSheetState extends ConsumerState<SellStockSheet> {
                 style: AppTheme.manrope(
                   size: 11.5,
                   color: PlanoraColors.danger,
+                ),
+              ),
+            ],
+            if (hasTypoPriceDeviation) ...[
+              const SizedBox(height: 8),
+              PlanoraNoteBox(
+                isWarning: true,
+                child: Text(
+                  'Penjaga salah ketik: harga ${AppFormatters.rupiah(parsedPrice)} berbeda ≥50% dari harga beli rata-rata ${StockLotCalc.formatAveragePrice(existingAvgPrice)}. Pastikan nominal sudah benar.',
+                  key: const Key('stock_typo_guard_warning'),
+                  style: AppTheme.manrope(
+                    size: 12,
+                    weight: FontWeight.w700,
+                    color: PlanoraColors.danger,
+                  ),
                 ),
               ),
             ],
