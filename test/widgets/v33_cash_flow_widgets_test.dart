@@ -30,23 +30,26 @@ void main() {
   });
 
   group('v3.3 — Widget Test Arus Kas, 5 Tab, Mode Privasi, & 500 Transaksi', () {
-    testWidgets('BottomNav menampilkan 5 tab termasuk Uang Keluar-Masuk', (tester) async {
+    testWidgets('BottomNav menampilkan 4 tab + tombol + tengah termasuk Transaksi', (tester) async {
+      var centerTapped = 0;
       await tester.pumpWidget(
         MaterialApp(
           theme: AppTheme.light(),
           home: Scaffold(
             bottomNavigationBar: PlanoraBottomNavBar(
-              currentIndex: 3,
+              currentIndex: 2,
               onTap: (_) {},
+              onCenterTap: () => centerTapped++,
             ),
           ),
         ),
       );
       expect(find.text('Beranda'), findsOneWidget);
-      expect(find.text('Tujuan'), findsOneWidget);
-      expect(find.text('Rencana'), findsOneWidget);
-      expect(find.text('Uang Keluar-Masuk'), findsOneWidget);
-      expect(find.text('Lainnya'), findsOneWidget);
+      expect(find.text('Tabungan'), findsOneWidget);
+      expect(find.text('Transaksi'), findsOneWidget);
+      expect(find.text('Profil'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('nav_center_add_button')));
+      expect(centerTapped, 1);
     });
 
     testWidgets(

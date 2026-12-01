@@ -25,6 +25,7 @@ class PlanoraCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = context.planoraColors;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     final card = Container(
       decoration: BoxDecoration(
@@ -42,7 +43,15 @@ class PlanoraCard extends StatelessWidget {
                   blurRadius: 0,
                 ),
               ]
-            : null,
+            : [
+                BoxShadow(
+                  color: isDark
+                      ? Colors.black.withValues(alpha: 0.28)
+                      : PlanoraColors.primary.withValues(alpha: 0.045),
+                  blurRadius: isDark ? 12 : 10,
+                  offset: const Offset(0, 2),
+                ),
+              ],
       ),
       child: onTap == null
           ? Material(
@@ -459,23 +468,82 @@ class PlanoraBottomNavBar extends StatelessWidget {
     super.key,
     required this.currentIndex,
     required this.onTap,
+    this.onCenterTap,
   });
 
   final int currentIndex;
   final ValueChanged<int> onTap;
+  final VoidCallback? onCenterTap;
 
   @override
   Widget build(BuildContext context) {
     final tokens = context.planoraColors;
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
 
-    const items = [
-      (icon: Icons.home_outlined, label: 'Beranda'),
-      (icon: Icons.account_balance_wallet_outlined, label: 'Tujuan'),
-      (icon: Icons.checklist_rounded, label: 'Rencana'),
-      (icon: Icons.swap_vert_rounded, label: 'Uang Keluar-Masuk'),
-      (icon: Icons.settings_outlined, label: 'Lainnya'),
-    ];
+    Widget buildTab({
+      required int index,
+      required IconData icon,
+      required String label,
+    }) {
+      final isSelected = index == currentIndex;
+      return Expanded(
+        child: InkWell(
+          onTap: () => onTap(index),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 48),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                AnimatedContainer(
+                  duration: reduceMotion
+                      ? Duration.zero
+                      : const Duration(milliseconds: 160),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: isSelected
+                        ? tokens.activePillBg
+                        : Colors.transparent,
+                    borderRadius: PlanoraRadius.pillRadius,
+                  ),
+                  child: Icon(
+                    icon,
+                    size: 21,
+                    color: isSelected
+                        ? tokens.activePillFg
+                        : PlanoraColors.navInactive,
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 2),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      textAlign: TextAlign.center,
+                      style: PlanoraTypography.tabLabel(
+                        color: isSelected
+                            ? tokens.activePillFg
+                            : tokens.navInactive,
+                      ).copyWith(
+                        fontSize: 11,
+                        fontWeight:
+                            isSelected ? FontWeight.w800 : FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
 
     return Container(
       decoration: BoxDecoration(
@@ -485,63 +553,69 @@ class PlanoraBottomNavBar extends StatelessWidget {
       child: SafeArea(
         top: false,
         child: Padding(
-          padding: const EdgeInsets.only(top: 6, bottom: 8),
+          padding: const EdgeInsets.fromLTRB(6, 6, 6, 10),
           child: Row(
             children: [
-              for (var i = 0; i < items.length; i++)
-                Expanded(
-                  child: InkWell(
-                    onTap: () => onTap(i),
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(minHeight: 48),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          AnimatedContainer(
-                            duration: reduceMotion
-                                ? Duration.zero
-                                : const Duration(milliseconds: 160),
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 4,
-                            ),
-                            decoration: BoxDecoration(
-                              color: i == currentIndex
-                                  ? tokens.activePillBg
-                                  : Colors.transparent,
-                              borderRadius: PlanoraRadius.pillRadius,
-                            ),
-                            child: Icon(
-                              items[i].icon,
-                              size: 20,
-                              color: i == currentIndex
-                                  ? tokens.activePillFg
-                                  : PlanoraColors.navInactive,
-                            ),
-                          ),
-                          const SizedBox(height: 3),
-                          Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 2),
-                            child: FittedBox(
-                              fit: BoxFit.scaleDown,
-                              child: Text(
-                                items[i].label,
-                                maxLines: 1,
-                                textAlign: TextAlign.center,
-                                style: PlanoraTypography.tabLabel(
-                                  color: i == currentIndex
-                                      ? tokens.activePillFg
-                                      : tokens.navInactive,
-                                ).copyWith(fontSize: 9.5),
+              buildTab(
+                index: 0,
+                icon: Icons.home_outlined,
+                label: 'Beranda',
+              ),
+              buildTab(
+                index: 1,
+                icon: Icons.account_balance_wallet_outlined,
+                label: 'Tabungan',
+              ),
+              SizedBox(
+                width: 64,
+                height: 50,
+                child: Center(
+                  child: Semantics(
+                    button: true,
+                    label: 'Catat Cepat',
+                    child: Material(
+                      color: PlanoraColors.greenBright,
+                      borderRadius: BorderRadius.circular(18),
+                      elevation: 0,
+                      child: InkWell(
+                        key: const Key('nav_center_add_button'),
+                        onTap: onCenterTap,
+                        borderRadius: BorderRadius.circular(18),
+                        child: Container(
+                          width: 50,
+                          height: 50,
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(18),
+                            boxShadow: [
+                              BoxShadow(
+                                color: PlanoraColors.primary
+                                    .withValues(alpha: 0.28),
+                                blurRadius: 14,
+                                offset: const Offset(0, 6),
                               ),
-                            ),
+                            ],
                           ),
-                        ],
+                          child: const Icon(
+                            Icons.add_rounded,
+                            color: Colors.white,
+                            size: 26,
+                          ),
+                        ),
                       ),
                     ),
                   ),
                 ),
+              ),
+              buildTab(
+                index: 2,
+                icon: Icons.swap_vert_rounded,
+                label: 'Transaksi',
+              ),
+              buildTab(
+                index: 3,
+                icon: Icons.person_outline_rounded,
+                label: 'Profil',
+              ),
             ],
           ),
         ),

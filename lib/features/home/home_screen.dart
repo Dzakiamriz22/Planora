@@ -3,7 +3,6 @@ import 'dart:io';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:planora/core/calc/cash_flow_calc.dart';
 import 'package:planora/core/calc/insight_calc.dart';
 import 'package:planora/core/calc/planora_v22_calc.dart';
 import 'package:planora/core/format/formatters.dart';
@@ -13,9 +12,8 @@ import 'package:planora/core/theme/planora_colors.dart';
 import 'package:planora/core/theme/planora_tokens.dart';
 import 'package:planora/data/db/app_database.dart';
 import 'package:planora/data/repositories/settings_repository.dart';
-import 'package:planora/features/cashflow/cash_flow_entry_sheet.dart';
-import 'package:planora/features/portfolios/contribution_sheet.dart';
 import 'package:planora/features/shared/planora_providers.dart';
+import 'package:planora/features/shared/quick_record_sheet.dart';
 import 'package:planora/widgets/insight_pintar_section.dart';
 import 'package:planora/widgets/planora_design_system.dart';
 import 'package:planora/widgets/planora_widgets.dart';
@@ -152,68 +150,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         );
   }
 
-  Future<void> _openQuickDeposit(List<PortfolioSnapshot> snapshots) async {
-    if (snapshots.isEmpty) {
-      context.push('/portfolios/new');
-      return;
-    }
-    if (snapshots.length == 1) {
-      final p = snapshots.first.portfolio;
-      await showContributionSheet(
-        context,
-        ref: ref,
-        portfolioId: p.id,
-        portfolioName: p.name,
-        suggestedAmount: p.monthlyPlan,
-      );
-      return;
-    }
-
-    final selected = await showPlanoraBottomSheet<PortfolioSnapshot>(
-      context: context,
-      title: 'Pilih Tujuan',
-      subtitle: 'Pilih tujuan yang ingin kamu setor',
-      builder: (ctx) => Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          for (var i = 0; i < snapshots.length; i++) ...[
-            if (i > 0) const Divider(),
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: PortfolioDot(
-                color: Color(snapshots[i].portfolio.color),
-                size: 11,
-              ),
-              title: Text(
-                snapshots[i].portfolio.name,
-                style: PlanoraTypography.cardTitle(
-                  color: ctx.planoraColors.inkPrimary,
-                ),
-              ),
-              subtitle: Text(
-                'Saldo ${AppFormatters.rupiah(snapshots[i].balance)}',
-                style: PlanoraTypography.caption(
-                  color: ctx.planoraColors.inkMuted,
-                ),
-              ),
-              trailing: const Icon(Icons.chevron_right_rounded, size: 20),
-              onTap: () => Navigator.of(ctx).pop(snapshots[i]),
-            ),
-          ],
-        ],
-      ),
-    );
-
-    if (selected == null || !mounted) return;
-    await showContributionSheet(
-      context,
-      ref: ref,
-      portfolioId: selected.portfolio.id,
-      portfolioName: selected.portfolio.name,
-      suggestedAmount: selected.portfolio.monthlyPlan,
-    );
-  }
-
   String _savingEncouragement(int deposited, int planTotal) {
     if (planTotal <= 0) {
       return deposited > 0
@@ -327,7 +263,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         key: const Key('home_first_transaction_button'),
                         label: 'Catat Transaksi Pertama',
                         icon: Icons.edit_note_rounded,
-                        onPressed: () => showCashFlowEntrySheet(context),
+                        onPressed: () =>
+                            showQuickRecordSheet(context, ref: ref, initialTab: 0),
                       ),
                     ],
                   ),
@@ -341,7 +278,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     dashboard.thisMonthDeposit,
                     dashboard.activePlanTotal,
                   ),
-                  onTap: () => context.go('/plans'),
+                  onTap: () =>
+                      showQuickRecordSheet(context, ref: ref, initialTab: 2),
                 ),
               ] else ...[
                 IntrinsicHeight(
@@ -358,7 +296,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
                               Text(
-                                'Sisa uang bulan ini',
+                                'Boleh dipakai bulan ini',
                                 style: PlanoraTypography.caption(
                                   color: tokens.inkMuted,
                                   weight: FontWeight.w700,
@@ -399,7 +337,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                             dashboard.activePlanTotal,
                           ),
                           compact: true,
-                          onTap: () => context.go('/plans'),
+                          onTap: () => showQuickRecordSheet(
+                            context,
+                            ref: ref,
+                            initialTab: 2,
+                          ),
                         ),
                       ),
                     ],
@@ -407,56 +349,40 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 ),
               ],
 
-              const SizedBox(height: PlanoraSpacing.sm),
+              const SizedBox(height: PlanoraSpacing.md),
 
-              // 3. SATU tombol utama (56dp, full-width, #0E5F43) + 2 aksi sekunder (48dp)
-              Column(
+              // 3. 4 Aksi Cepat (Belanja | Uang Masuk | Setor | Bagi Gaji)
+              Row(
                 key: const Key('home_quick_actions'),
-                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  SizedBox(
-                    height: 56,
-                    width: double.infinity,
-                    child: FilledButton.icon(
-                      key: const Key('home_primary_expense_button'),
-                      style: FilledButton.styleFrom(
-                        backgroundColor: PlanoraColors.greenBright,
-                        foregroundColor: Colors.white,
-                        minimumSize: const Size(double.infinity, 56),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: PlanoraRadius.buttonRadius,
-                        ),
-                      ),
-                      onPressed: () => showCashFlowEntrySheet(
-                        context,
-                        initialType: CashFlowCalc.typeExpense,
-                      ),
-                      icon: const Icon(Icons.remove_circle_outline, size: 20),
-                      label: const Text('Catat Pengeluaran'),
-                    ),
+                  _QuickActionTile(
+                    key: const Key('home_quick_expense_button'),
+                    icon: Icons.shopping_bag_outlined,
+                    label: 'Belanja',
+                    isPrimary: true,
+                    onTap: () =>
+                        showQuickRecordSheet(context, ref: ref, initialTab: 0),
                   ),
-                  const SizedBox(height: PlanoraSpacing.xs),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: PlanoraSecondaryButton(
-                          key: const Key('home_secondary_income_button'),
-                          label: 'Catat Pemasukan',
-                          onPressed: () => showCashFlowEntrySheet(
-                            context,
-                            initialType: CashFlowCalc.typeIncome,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: PlanoraSpacing.xs),
-                      Expanded(
-                        child: PlanoraSecondaryButton(
-                          key: const Key('home_secondary_deposit_button'),
-                          label: 'Setor ke Tujuan',
-                          onPressed: () => _openQuickDeposit(snapshots),
-                        ),
-                      ),
-                    ],
+                  _QuickActionTile(
+                    key: const Key('home_quick_income_button'),
+                    icon: Icons.arrow_downward_rounded,
+                    label: 'Uang Masuk',
+                    onTap: () =>
+                        showQuickRecordSheet(context, ref: ref, initialTab: 1),
+                  ),
+                  _QuickActionTile(
+                    key: const Key('home_quick_deposit_button'),
+                    icon: Icons.savings_outlined,
+                    label: 'Setor',
+                    onTap: () =>
+                        showQuickRecordSheet(context, ref: ref, initialTab: 2),
+                  ),
+                  _QuickActionTile(
+                    key: const Key('home_quick_plan_button'),
+                    icon: Icons.tune_rounded,
+                    label: 'Bagi Gaji',
+                    isGold: true,
+                    onTap: () => context.push('/plans'),
                   ),
                 ],
               ),
@@ -584,7 +510,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Text(
-                          'Tujuan kamu',
+                          'Kantong Tabungan',
                           style: PlanoraTypography.sectionTitle(
                             color: tokens.inkPrimary,
                           ),
@@ -755,29 +681,56 @@ class _TotalMoneyCard extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  'Total uang kamu',
+                  'Total Saldo Tabungan',
                   style: PlanoraTypography.body(
                     color: PlanoraColors.balanceLabel,
                     weight: FontWeight.w600,
                   ),
                 ),
               ),
-              IconButton(
+              InkWell(
                 key: const Key('privacy_toggle_button'),
-                constraints: const BoxConstraints(
-                  minWidth: 48,
-                  minHeight: 48,
-                ),
-                tooltip: hideAmounts
-                    ? 'Tampilkan nominal'
-                    : 'Sembunyikan nominal',
-                onPressed: onToggleHideAmounts,
-                icon: Icon(
-                  hideAmounts
-                      ? Icons.visibility_off_outlined
-                      : Icons.visibility_outlined,
-                  color: PlanoraColors.balanceText,
-                  size: 22,
+                onTap: onToggleHideAmounts,
+                borderRadius: PlanoraRadius.pillRadius,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    minWidth: 48,
+                    minHeight: 48,
+                  ),
+                  child: Center(
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 11,
+                        vertical: 6,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.14),
+                        borderRadius: PlanoraRadius.pillRadius,
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            hideAmounts
+                                ? Icons.visibility_off_outlined
+                                : Icons.visibility_outlined,
+                            color: Colors.white,
+                            size: 15,
+                          ),
+                          const SizedBox(width: 5),
+                          Text(
+                            hideAmounts ? 'Tampilkan' : 'Sembunyikan',
+                            style: const TextStyle(
+                              fontFamily: 'PlusJakartaSans',
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w700,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
                 ),
               ),
             ],
@@ -911,7 +864,7 @@ class _SavedThisMonthCard extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Text(
-            'Ditabung bulan ini',
+            'Sudah nabung bulan ini',
             style: PlanoraTypography.caption(
               color: tokens.inkMuted,
               weight: FontWeight.w700,
@@ -1056,6 +1009,89 @@ class _HomeGoalCard extends StatelessWidget {
             style: PlanoraTypography.caption(color: tokens.inkMuted),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _QuickActionTile extends StatelessWidget {
+  const _QuickActionTile({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    this.isPrimary = false,
+    this.isGold = false,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  final bool isPrimary;
+  final bool isGold;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.planoraColors;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    final Color bg;
+    final Color fg;
+    if (isPrimary) {
+      bg = PlanoraColors.greenBright;
+      fg = Colors.white;
+    } else if (isGold) {
+      bg = isDark ? const Color(0xFF2A2110) : PlanoraColors.noteYellowBg;
+      fg = tokens.goldAccent;
+    } else {
+      bg = tokens.cardBg;
+      fg = isDark ? tokens.primary : PlanoraColors.greenBright;
+    }
+
+    return Expanded(
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 2),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 50,
+                height: 50,
+                decoration: BoxDecoration(
+                  color: bg,
+                  borderRadius: BorderRadius.circular(16),
+                  border: isPrimary || isGold
+                      ? null
+                      : Border.all(color: tokens.cardBorder, width: 1),
+                  boxShadow: [
+                    BoxShadow(
+                      color: isDark
+                          ? Colors.black.withValues(alpha: 0.25)
+                          : PlanoraColors.primary.withValues(alpha: 0.05),
+                      blurRadius: 10,
+                      offset: const Offset(0, 2),
+                    ),
+                  ],
+                ),
+                child: Icon(icon, size: 22, color: fg),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+                style: PlanoraTypography.caption(
+                  color: tokens.inkPrimary,
+                  weight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

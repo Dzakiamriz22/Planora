@@ -163,9 +163,10 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        // 1. Kartu Total: label "Total uang kamu", nominal 32sp bold, tombol privasi >= 48x48dp
+        // 1. Kartu Total: label "Total Saldo Tabungan", nominal 32sp bold, pil "Sembunyikan" >= 48dp
         expect(find.byKey(const Key('home_total_card')), findsOneWidget);
-        expect(find.text('Total uang kamu'), findsOneWidget);
+        expect(find.text('Total Saldo Tabungan'), findsOneWidget);
+        expect(find.text('Sembunyikan'), findsOneWidget);
         final totalNominalText = tester.widget<Text>(
           find.byKey(const Key('home_total_amount_text')),
         );
@@ -178,15 +179,15 @@ void main() {
         expect(privacySize.width, greaterThanOrEqualTo(48));
         expect(privacySize.height, greaterThanOrEqualTo(48));
 
-        // 2. Dua kartu kecil sejajar (Sisa uang bulan ini & Ditabung bulan ini)
+        // 2. Dua kartu kecil sejajar (Boleh dipakai bulan ini & Sudah nabung bulan ini)
         expect(find.byKey(const Key('home_cashflow_card')), findsOneWidget);
         expect(
           find.byKey(const Key('home_saved_this_month_card')),
           findsOneWidget,
         );
-        expect(find.text('Sisa uang bulan ini'), findsOneWidget);
+        expect(find.text('Boleh dipakai bulan ini'), findsOneWidget);
         expect(find.text('Masuk − Keluar − Ditabung'), findsOneWidget);
-        expect(find.text('Ditabung bulan ini'), findsOneWidget);
+        expect(find.text('Sudah nabung bulan ini'), findsOneWidget);
 
         final cfTop =
             tester.getTopLeft(find.byKey(const Key('home_cashflow_card'))).dy;
@@ -195,42 +196,30 @@ void main() {
             .dy;
         expect(cfTop, equals(savedTop));
 
-        // 3. SATU tombol primary (FilledButton) tinggi 56dp: "Catat Pengeluaran"
-        expect(find.byType(FilledButton), findsOneWidget);
-        expect(
-          find.byKey(const Key('home_primary_expense_button')),
-          findsOneWidget,
-        );
-        expect(find.text('Catat Pengeluaran'), findsOneWidget);
-        final primarySize = tester.getSize(
-          find.byKey(const Key('home_primary_expense_button')),
-        );
-        expect(primarySize.height, 56);
+        // 3. 4 Aksi Cepat (Belanja | Uang Masuk | Setor | Bagi Gaji)
+        expect(find.byKey(const Key('home_quick_actions')), findsOneWidget);
+        expect(find.text('Belanja'), findsOneWidget);
+        expect(find.text('Uang Masuk'), findsOneWidget);
+        expect(find.text('Setor'), findsOneWidget);
+        expect(find.text('Bagi Gaji'), findsOneWidget);
 
-        // Dua aksi sekunder di bawahnya (tinggi >= 48dp)
-        expect(find.text('Catat Pemasukan'), findsOneWidget);
-        expect(find.text('Setor ke Tujuan'), findsOneWidget);
-        expect(
-          tester
-              .getSize(find.byKey(const Key('home_secondary_income_button')))
-              .height,
-          greaterThanOrEqualTo(48),
-        );
-        expect(
-          tester
-              .getSize(find.byKey(const Key('home_secondary_deposit_button')))
-              .height,
-          greaterThanOrEqualTo(48),
-        );
-
-        // Urutan vertikal: Kartu Total -> 2 Kartu Sejajar -> Tombol Utama
+        // Urutan vertikal: Kartu Total -> 2 Kartu Sejajar -> 4 Aksi Cepat
         final totalY =
             tester.getTopLeft(find.byKey(const Key('home_total_card'))).dy;
-        final primaryY = tester
-            .getTopLeft(find.byKey(const Key('home_primary_expense_button')))
-            .dy;
+        final quickActionsY =
+            tester.getTopLeft(find.byKey(const Key('home_quick_actions'))).dy;
         expect(totalY, lessThan(cfTop));
-        expect(cfTop, lessThan(primaryY));
+        expect(cfTop, lessThan(quickActionsY));
+
+        // Ketuk "Belanja" -> langsung buka lembar Catat Cepat 3 tab (Belanja | Masuk | Nabung)
+        await tester.tap(find.byKey(const Key('home_quick_expense_button')));
+        await tester.pumpAndSettle();
+        expect(find.byKey(const Key('quick_record_sheet')), findsOneWidget);
+        expect(find.byKey(const Key('quick_record_tab_belanja')), findsOneWidget);
+        expect(find.byKey(const Key('quick_record_tab_masuk')), findsOneWidget);
+        expect(find.byKey(const Key('quick_record_tab_nabung')), findsOneWidget);
+        await tester.tap(find.byKey(const Key('quick_record_close_button')));
+        await tester.pumpAndSettle();
 
         // 4. Elemen yang dibuang dari Beranda benar-benar tidak ada
         expect(find.byKey(const Key('global_composition_card')), findsNothing);
@@ -257,13 +246,13 @@ void main() {
           findsOneWidget,
         );
 
-        // 6. "Tujuan kamu": maksimal 3 tujuan teratas + tautan "Lihat semua"
+        // 6. "Kantong Tabungan": maksimal 3 kantong teratas + tautan "Lihat semua"
         await tester.scrollUntilVisible(
           find.byKey(const Key('home_top_goals_section')),
           200,
           scrollable: find.byType(Scrollable).first,
         );
-        expect(find.text('Tujuan kamu'), findsOneWidget);
+        expect(find.text('Kantong Tabungan'), findsOneWidget);
         expect(find.text('Lihat semua'), findsOneWidget);
         expect(find.text('Dana Darurat'), findsWidgets);
         expect(find.text('Saham Pensiun'), findsOneWidget);
@@ -312,9 +301,6 @@ void main() {
         );
         expect(find.text('Mulai dari 1 catatan dulu'), findsOneWidget);
         expect(find.text('Catat Transaksi Pertama'), findsOneWidget);
-
-        // Tetap hanya 1 FilledButton di seluruh Beranda
-        expect(find.byType(FilledButton), findsOneWidget);
 
         // Belum ada tujuan -> panduan membuat Dana Darurat sebagai tujuan pertama
         await tester.scrollUntilVisible(

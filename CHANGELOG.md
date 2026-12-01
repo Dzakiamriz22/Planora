@@ -7,6 +7,10 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/), dan p
 ## [Unreleased]
 
 ### Changed
+- **Navigasi 4 Tab + Tombol `+` Tengah, Gaya Fintech & Bahasa Sehari-hari (PR 2):**
+  - Merombak `PlanoraBottomNavBar` dan `StatefulShellRoute` di `lib/app.dart` menjadi **4 tab (`Beranda | Tabungan | Transaksi | Profil`) + tombol `+` tengah (`50x50dp`, `#0E5F43`)** yang langsung membuka lembar **Catat Cepat 3-tab** (`Belanja | Masuk | Nabung`) di `lib/features/shared/quick_record_sheet.dart` tanpa menu perantara.
+  - Menyempurnakan gaya visual fintech modern: latar `#F4F6F5` (terang) / `#0D1411` (gelap), kartu radius `20dp` dengan bayangan lembut, serta tombol pil privasi *Sembunyikan/Tampilkan* di Kartu Total.
+  - Menyelaraskan bahasa sehari-hari di Beranda & Tabungan: *Total Saldo Tabungan*, *Boleh dipakai bulan ini*, *Sudah nabung bulan ini*, 4 Aksi Cepat (*Belanja | Uang Masuk | Setor | Bagi Gaji*), *Kantong Tabungan*, dan *Atur Jatah Nabung* (`/plans` tetap dapat diakses langsung dari Beranda & Tabungan).
 - **Logo Monogram, Splash Screen & Font Plus Jakarta Sans Offline (PR 1):**
   - Memperbarui logo monogram **Tangga Tujuan** (`PlanoraLogo`, `assets/logo/planora_logo.svg`, `assets/logo/planora_mono.svg`) menjadi 3 anak tangga lengkung halus (`#C98A1B`, `#E6AE43`, `#34D399` di latar gelap / `#0E5F43` di latar terang).
   - Merombak `SplashScreen` dengan latar `#0B4A34`, animasi meluncur bertahap ~1,9 detik (`Cubic(0.22, 1.0, 0.36, 1.0)`), tombol **Lewati** (`>= 48x48dp`), dan dukungan penuh `disableAnimations` (*Reduced Motion*).
