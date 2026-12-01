@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:planora/core/calc/cash_flow_calc.dart';
+import 'package:planora/core/calc/stock_lot_calc.dart';
 import 'package:planora/core/format/formatters.dart';
 import 'package:planora/core/theme/planora_colors.dart';
 import 'package:planora/core/theme/planora_tokens.dart';
@@ -171,6 +172,7 @@ class _QuickRecordSheetState extends ConsumerState<_QuickRecordSheet> {
   late int _tabIndex;
   final _amountCtrl = TextEditingController();
   final _noteCtrl = TextEditingController();
+  final _totalDepositCtrl = TextEditingController();
   final Map<String, TextEditingController> _multiDepositCtrls = {};
   bool _multiInitialized = false;
 
@@ -192,21 +194,59 @@ class _QuickRecordSheetState extends ConsumerState<_QuickRecordSheet> {
   void dispose() {
     _amountCtrl.dispose();
     _noteCtrl.dispose();
+    _totalDepositCtrl.dispose();
     for (final c in _multiDepositCtrls.values) {
       c.dispose();
     }
     super.dispose();
   }
 
+  void _distributeTotalToPockets(
+    int totalAmt,
+    List<PortfolioSnapshot> snapshots,
+  ) {
+    if (snapshots.isEmpty) return;
+    final sumWeights =
+        snapshots.fold<int>(0, (acc, s) => acc + s.portfolio.monthlyPlan);
+    var allocated = 0;
+    for (var i = 0; i < snapshots.length; i++) {
+      final s = snapshots[i];
+      int share;
+      if (i == snapshots.length - 1) {
+        share = (totalAmt - allocated).clamp(0, totalAmt);
+      } else if (sumWeights > 0) {
+        share = ((totalAmt * s.portfolio.monthlyPlan) / sumWeights).round();
+        allocated += share;
+      } else {
+        share = (totalAmt / snapshots.length).round();
+        allocated += share;
+      }
+      _multiDepositCtrls[s.portfolio.id]?.text =
+          share > 0 ? AppFormatters.number(share) : '0';
+    }
+  }
+
+  void _syncTotalFromPockets(List<PortfolioSnapshot> snapshots) {
+    var sum = 0;
+    for (final s in snapshots) {
+      final raw = _multiDepositCtrls[s.portfolio.id]?.text ?? '';
+      sum += int.tryParse(raw.replaceAll(RegExp(r'[^0-9]'), '')) ?? 0;
+    }
+    _totalDepositCtrl.text = sum > 0 ? AppFormatters.number(sum) : '0';
+  }
+
   void _ensureMultiControllers(List<PortfolioSnapshot> snapshots) {
     if (_multiInitialized) return;
     _multiInitialized = true;
+    var initSum = 0;
     for (final s in snapshots) {
       final initial = s.portfolio.monthlyPlan;
+      initSum += initial;
       _multiDepositCtrls[s.portfolio.id] = TextEditingController(
         text: initial > 0 ? AppFormatters.number(initial) : '0',
       );
     }
+    _totalDepositCtrl.text = initSum > 0 ? AppFormatters.number(initSum) : '0';
     if (_isSinglePocketDeposit) {
       final target = snapshots
           .where((s) => s.portfolio.id == widget.fixedPortfolioId)
@@ -732,9 +772,99 @@ class _QuickRecordSheetState extends ConsumerState<_QuickRecordSheet> {
                   ),
                 ),
               ] else ...[
-                // Setor sekaligus ke semua kantong (nominal per baris bebas diedit)
+                // Setor sekaligus ke semua kantong (Total + Preset + nominal per baris bebas diedit)
+                Builder(
+                  builder: (_) {
+                    final dash = ref.watch(dashboardDataProvider);
+                    final saveLeft =
+                        (dash.activePlanTotal - dash.thisMonthDeposit)
+                            .clamp(0, dash.activePlanTotal);
+                    final planFull = dash.activePlanTotal > 0
+                        ? dash.activePlanTotal
+                        : snapshots.fold<int>(
+                            0,
+                            (acc, s) => acc + s.portfolio.monthlyPlan,
+                          );
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        RupiahTextField(
+                          key: const Key('multi_deposit_total_field'),
+                          controller: _totalDepositCtrl,
+                          label: 'Total yang mau disetor (bisa diubah bebas)',
+                          onChanged: (_) {
+                            final nextTotal = int.tryParse(
+                                  _totalDepositCtrl.text.replaceAll(
+                                    RegExp(r'[^0-9]'),
+                                    '',
+                                  ),
+                                ) ??
+                                0;
+                            setState(() {
+                              _distributeTotalToPockets(nextTotal, snapshots);
+                            });
+                          },
+                        ),
+                        const SizedBox(height: PlanoraSpacing.xs),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 6,
+                          children: [
+                            if (saveLeft > 0)
+                              ActionChip(
+                                key: const Key('multi_deposit_preset_left'),
+                                label: Text(
+                                  'Sisa target ${AppFormatters.rupiah(saveLeft)}',
+                                ),
+                                onPressed: () {
+                                  setState(() {
+                                    _totalDepositCtrl.text =
+                                        AppFormatters.number(saveLeft);
+                                    _distributeTotalToPockets(
+                                      saveLeft,
+                                      snapshots,
+                                    );
+                                  });
+                                },
+                              ),
+                            if (planFull > 0)
+                              ActionChip(
+                                key: const Key('multi_deposit_preset_full'),
+                                label: const Text('Penuh 1 bln'),
+                                onPressed: () {
+                                  setState(() {
+                                    _totalDepositCtrl.text =
+                                        AppFormatters.number(planFull);
+                                    _distributeTotalToPockets(
+                                      planFull,
+                                      snapshots,
+                                    );
+                                  });
+                                },
+                              ),
+                            ActionChip(
+                              key: const Key('multi_deposit_preset_1m'),
+                              label: const Text('Rp 1 jt'),
+                              onPressed: () {
+                                setState(() {
+                                  _totalDepositCtrl.text =
+                                      AppFormatters.number(1000000);
+                                  _distributeTotalToPockets(
+                                    1000000,
+                                    snapshots,
+                                  );
+                                });
+                              },
+                            ),
+                          ],
+                        ),
+                      ],
+                    );
+                  },
+                ),
+                const SizedBox(height: PlanoraSpacing.sm),
                 Text(
-                  'Nominal tiap kantong bebas diubah sebelum disimpan',
+                  'Pembagian per kantong (ketuk angka untuk ubah)',
                   style: PlanoraTypography.caption(
                     color: tokens.inkMuted,
                     weight: FontWeight.w600,
@@ -772,7 +902,15 @@ class _QuickRecordSheetState extends ConsumerState<_QuickRecordSheet> {
                                       ),
                                     ),
                                     Text(
-                                      'Saldo ${AppFormatters.rupiah(snapshots[i].balance)}',
+                                      snapshots[i].components.any(
+                                            (c) =>
+                                                c.mechanism ==
+                                                StockLotCalc.mechanismLotBased,
+                                          )
+                                          ? 'Saham lot bulat (1 lot = 100 lbr) · dana siap beli'
+                                          : 'Saldo ${AppFormatters.rupiah(snapshots[i].balance)}',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
                                       style: PlanoraTypography.caption(
                                         color: tokens.inkMuted,
                                       ),
@@ -791,7 +929,9 @@ class _QuickRecordSheetState extends ConsumerState<_QuickRecordSheet> {
                                       _multiDepositCtrls[snapshots[i].portfolio.id],
                                   keyboardType: TextInputType.number,
                                   textAlign: TextAlign.right,
-                                  onChanged: (_) => setState(() {}),
+                                  onChanged: (_) => setState(
+                                    () => _syncTotalFromPockets(snapshots),
+                                  ),
                                   style: PlanoraTypography.nominalSmall(
                                     color: tokens.inkPrimary,
                                   ),

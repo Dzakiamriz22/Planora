@@ -12,7 +12,8 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/), dan p
   - **Setor 1 Kantong vs Semua Kantong:** dari Beranda/`+`, tab *Nabung* menampilkan setor sekaligus ke semua kantong dengan nominal tiap baris bebas diedit & pratinjau total langsung; dari Detail Kantong, tombol *Setor ke Kantong Ini* membuka mode khusus 1 kantong dengan chip nominal cepat (*Rp 100 rb*, *Rp 250 rb*, *Rp 500 rb*, *Sesuai jatah*).
   - **Filter 1-Ketuk Transaksi:** filter *Semua | Belanja | Uang Masuk* beserta ringkasan jumlah & total hasil filter di `CashFlowScreen`.
   - **Bagi Gaji Langsung:** menampilkan hitungan `Gaji − Nabung = Sisa buat kebutuhan harian` di `PlanFormScreen`.
-  - **Penjaga Salah Ketik Saham:** peringatan otomatis di form beli saham jika harga per lembar menyimpang `≥ 50%` dari harga beli rata-rata posisi yang sudah ada.
+  - **Penjaga Salah Ketik Saham:** peringatan otomatis di form beli & jual saham jika harga per lembar menyimpang `≥ 50%` dari harga beli rata-rata posisi yang sudah ada, menahan tombol simpan hingga pengguna memilih **Perbaiki** atau **Ya, Sudah Benar**.
+  - **Total & Preset Setor Multi-Kantong:** input *Total yang mau disetor* + preset cepat (*Sisa target*, *Penuh 1 bln*, *Rp 1 jt*) yang membagi proporsional ke tiap kantong beserta petunjuk lot bulat untuk kantong saham.
 
 ### Changed
 - **Navigasi 4 Tab + Tombol `+` Tengah, Gaya Fintech & Bahasa Sehari-hari (PR 2):**
