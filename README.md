@@ -28,15 +28,15 @@ Menyiapkan dana darurat, DP rumah, kendaraan, dan tabungan jangka panjang sekali
 
 ### Fitur Utama
 
-- **Batas Tabungan Bulanan & Rebalance Otomatis** — Dihitung dari gaji dikurangi biaya hidup minimum. Jika total rencana setoran melewati batas, Planora menampilkan pratinjau penyesuaian proporsional sebelum disimpan.
-- **Plan Berbasis Persentase & Nominal Tepat** — Bagi dana tabungan bulanan ke tiap portofolio lewat mode **% Persen** (slider, donut live, preset cepat, simpan draf) atau **Rp Nominal** yang tersimpan persis tanpa bergeser akibat pembulatan. Plan aktif otomatis memperbarui setoran bulanan tiap portofolio dan dapat dinonaktifkan kapan saja.
-- **Komposisi Instrumen Per Porto & Global** — Atur porsi instrumen (RDPU, Obligasi, Campuran, RD Saham, Emas, Kas, Deposito, atau custom) per portofolio, lalu pantau agregasi seluruh aset lewat kartu **Komposisi Semua Porto** (persen aktual global, target global tertimbang, serta rincian per portofolio).
-- **Saham Langsung Berbasis Lot (`1 lot = 100 lembar`)** — Catat beli/jual saham langsung berdasarkan kode saham, jumlah lot, dan harga per lembar dengan perhitungan harga rata-rata (average cost), total modal, dan riwayat transaksi lengkap.
-- **Arus Kas (Pemasukan + Pengeluaran)** — Catat pemasukan dan pengeluaran harian dalam ≤ 3 ketukan dengan kategori terpisah per jenis (5 kategori pemasukan + 10 kategori pengeluaran bawaan + kategori custom). Pantau **Sisa Kas Bulan Ini** (`Pemasukan aktual − Pengeluaran − Setoran ke portofolio`), budget pengeluaran (On Track / Hati-hati / Over Budget), donut kategori, ringkasan mingguan, dan grafik 6 bulan vs budget.
-- **Insight Pintar (Aturan & Statistik Lokal)** — Menampilkan maksimal 3 kartu ringkasan di Beranda (dan ringkasan relevan di Arus Kas) untuk kategori *Perlu Perhatian*, *Progres Baik*, dan *Peluang* berdasarkan data yang kamu catat sendiri — 100% lokal tanpa internet, menghormati Mode Privasi, dapat ditutup per periode, dan bisa dimatikan kapan saja di Pengaturan.
-- **Mode Privasi (Sembunyikan Nominal)** — Ketuk ikon mata di Beranda atau saklar di Pengaturan untuk menyamarkan seluruh angka rupiah (`Rp ••••••`) di layar, grafik, hingga isi notifikasi — sementara persentase, progress bar, dan status tetap dapat dibaca.
-- **Pengingat Lokal Offline** — Pengingat setoran bulanan sesuai Plan aktif, pengingat catat arus kas harian, dan notifikasi milestone portofolio (`25/50/75/100%`) langsung di perangkat tanpa server.
-- **Cadangan Data Mandiri (JSON)** — Ekspor dan pulihkan seluruh data (termasuk Arus Kas, Saham, dan Plan) lewat file JSON lokal dengan kompatibilitas lintas versi.
+- **Navigasi 4 Tab + Tombol `+` Tengah & Catat Cepat ≤ 5 Detik** — Menu bawah ringkas (**Beranda | Tabungan | `[+]` | Transaksi | Profil**). Menekan `+` dari layar mana pun langsung membuka lembar **Catat Cepat 3-tab** (*Belanja | Masuk | Nabung*) dengan 4 chip 1-ketuk (*Bensin 50 rb*, *Makan 25 rb*, *Kopi 18 rb*, *Parkir 5 rb*) + tombol **Batalkan** (Undo), serta deteksi kategori otomatis lokal dari catatan.
+- **Setor Multi-Kantong & 1 Kantong Sekaligus** — Setor ke semua **Kantong Tabungan** lewat input *Total yang mau disetor* + preset cepat (*Sisa target*, *Penuh 1 bln*, *Rp 1 jt*) di mana nominal tiap kantong tetap bebas diedit per baris, atau setor cepat ke 1 kantong tertentu dari halaman detailnya.
+- **Batas Tabungan Bulanan & Atur Jatah Nabung (Bagi Gaji)** — Bagi dana tabungan bulanan lewat mode **% Persen** (slider, donut live, preset cepat, tombol *Pas-kan ke 100%*) atau **Rp Nominal** yang tersimpan tepat, lengkap dengan hitungan langsung **`Gaji − Nabung = Sisa buat kebutuhan harian`**.
+- **Uangmu Tersimpan di Mana (Komposisi Instrumen Per Kantong & Global)** — Atur porsi instrumen (RDPU, Obligasi, Campuran, RD Saham, Emas, Kas, Deposito, atau custom) per kantong, lalu pantau sebaran seluruh aset di bagian atas tab **Tabungan**.
+- **Saham Langsung Berbasis Lot (`1 lot = 100 lembar`) + Penjaga Salah Ketik** — Catat beli/jual saham berdasarkan kode saham, jumlah lot, dan harga per lembar dengan perhitungan harga beli rata-rata (average cost), total modal, serta **Penjaga Salah Ketik** yang menahan simpan jika harga menyimpang `≥ 50%` dari rata-rata beli.
+- **Transaksi Harian & Filter 1-Ketuk** — Pantau **Boleh dipakai bulan ini** (`Masuk − Belanja − Nabung`), status budget (*Masih aman* / *Mulai hati-hati* / *Melewati batas*), donut kategori, grafik 6 bulan vs budget, serta filter 1-ketuk (**Semua | Belanja | Uang Masuk**).
+- **Insight Pintar (Aturan & Statistik Lokal)** — Menampilkan maksimal 1 kartu ringkasan prioritas di Beranda (`Perlu Perhatian > Peluang > Progres Baik`) dan ringkasan relevan di Transaksi berdasarkan data yang kamu catat sendiri — 100% lokal tanpa internet, menghormati Mode Privasi, dan bisa dimatikan kapan saja di Profil.
+- **Mode Privasi (Sembunyikan Saldo)** — Ketuk tombol pil *Sembunyikan* di Kartu Total Beranda atau saklar di Profil untuk menyamarkan seluruh angka rupiah (`Rp ••••••`) di layar, grafik, hingga isi notifikasi — sementara persentase, progress bar, dan status tetap terbaca.
+- **Pengingat Lokal Offline & Cadangan Data Mandiri (JSON)** — Pengingat setoran bulanan, pengingat catat harian, notifikasi milestone (`25/50/75/100%`), serta ekspor/pulihkan seluruh data lewat file JSON lokal lintas versi.
 
 ---
 
@@ -68,12 +68,12 @@ Menyiapkan dana darurat, DP rumah, kendaraan, dan tabungan jangka panjang sekali
 
 ## Teknologi & Dokumentasi
 
-- **Flutter & Dart** — Antarmuka adaptif mode terang/gelap, logo vektor **Tangga Tujuan**, dan font lokal (`Sora`, `Manrope`, `JetBrains Mono`) agar tetap tajam saat offline.
+- **Flutter & Dart** — Antarmuka adaptif mode terang/gelap, logo monogram **Tangga Tujuan**, dan font lokal **Plus Jakarta Sans** (+ `JetBrains Mono`) agar tetap tajam saat offline.
 - **Drift (SQLite, skema v7)** — 11 tabel lokal dengan migrasi bertahap yang teruji dan terverifikasi.
 - **Riverpod** — State management reaktif untuk sinkronisasi langsung antar layar.
-- **fl_chart** — Donut alokasi, bar perbandingan Aktual vs Target, grafik pertumbuhan saldo 6/12 bulan, stacked bar setoran, sparkline, dan grafik pengeluaran 6 bulan vs budget.
+- **fl_chart** — Donut sebaran aset, bar perbandingan Aktual vs Target, donut kategori belanja, dan grafik pengeluaran 6 bulan vs budget.
 - **flutter_local_notifications** — Pengingat lokal di perangkat dengan izin minimal (`POST_NOTIFICATIONS` & `RECEIVE_BOOT_COMPLETED`).
-- **go_router** — Navigasi 5 tab utama (`StatefulShellRoute.indexedStack`) dan rute detail/formulir.
+- **go_router** — Navigasi 4 tab utama (`StatefulShellRoute.indexedStack`) + tombol `+` Catat Cepat dan rute detail/formulir.
 
 Dokumentasi tambahan:
 - [Arsitektur & Skema Database](docs/ARCHITECTURE.md)
