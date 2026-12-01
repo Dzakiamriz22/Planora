@@ -791,8 +791,7 @@ class _TotalMoneyCard extends StatelessWidget {
                 AppFormatters.rupiah(totalBalance),
                 key: const Key('home_total_amount_text'),
                 style: const TextStyle(
-                  fontFamily: 'Sora',
-                  fontFamilyFallback: ['Manrope'],
+                  fontFamily: 'PlusJakartaSans',
                   fontSize: 32,
                   fontWeight: FontWeight.w800,
                   color: PlanoraColors.balanceText,

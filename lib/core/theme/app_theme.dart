@@ -27,7 +27,7 @@ class AppTheme {
     double? letterSpacing,
   }) {
     return TextStyle(
-      fontFamily: 'Sora',
+      fontFamily: 'PlusJakartaSans',
       fontSize: size,
       fontWeight: weight,
       color: color,
@@ -45,7 +45,7 @@ class AppTheme {
     double? height,
   }) {
     return TextStyle(
-      fontFamily: 'Manrope',
+      fontFamily: 'PlusJakartaSans',
       fontSize: size,
       fontWeight: weight,
       color: color,
@@ -93,7 +93,7 @@ class AppTheme {
 
     return ThemeData(
       useMaterial3: true,
-      fontFamily: 'Manrope',
+      fontFamily: 'PlusJakartaSans',
       colorScheme: colorScheme,
       extensions: const [PlanoraSemanticColors.light],
       scaffoldBackgroundColor: tokens.surfaceBg,
@@ -208,7 +208,7 @@ class AppTheme {
     return ThemeData(
       useMaterial3: true,
       brightness: Brightness.dark,
-      fontFamily: 'Manrope',
+      fontFamily: 'PlusJakartaSans',
       colorScheme: colorScheme,
       extensions: const [PlanoraSemanticColors.dark],
       scaffoldBackgroundColor: tokens.surfaceBg,
