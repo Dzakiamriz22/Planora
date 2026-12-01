@@ -71,9 +71,9 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byKey(const Key('cashflow_remaining_hero')), findsOneWidget);
-      expect(find.text('SISA KAS BULAN INI'), findsOneWidget);
+      expect(find.text('BOLEH DIPAKAI BULAN INI'), findsOneWidget);
       expect(find.text('Rp 4.150.000'), findsOneWidget);
-      expect(find.text('Hati-hati'), findsOneWidget);
+      expect(find.text('Mulai hati-hati'), findsOneWidget);
       expect(find.text('Pengeluaran per Kategori'), findsOneWidget);
 
       await tester.pumpWidget(const SizedBox.shrink());

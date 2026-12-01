@@ -63,10 +63,34 @@ void main() {
       );
       await tester.pumpAndSettle();
 
+      // Urutan halaman Tabungan sesuai prototipe:
+      // 1. Donut "Uangmu tersimpan di mana" di paling atas
+      expect(find.byKey(const Key('global_composition_card')), findsOneWidget);
+      expect(find.text('Uangmu tersimpan di mana'), findsOneWidget);
+
+      // 2. Kartu "Atur Jatah Nabung (Bagi Gaji)"
+      await tester.scrollUntilVisible(
+        find.byKey(const Key('tabungan_bagigaji_card')),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text('Atur Jatah Nabung (Bagi Gaji)'), findsOneWidget);
+
+      // 3. Daftar Kantong Tabungan + asumsi Bab 8 + tombol Buat Kantong Tabungan Baru
+      await tester.scrollUntilVisible(
+        find.text('Dana Rumah'),
+        250,
+        scrollable: find.byType(Scrollable).first,
+      );
       expect(find.text('Dana Rumah'), findsOneWidget);
       expect(
         find.textContaining('Diperkirakan tercapai dalam'),
         findsOneWidget,
+      );
+      await tester.scrollUntilVisible(
+        find.byKey(const Key('portfolios_projection_assumption')),
+        250,
+        scrollable: find.byType(Scrollable).first,
       );
       expect(
         find.byKey(const Key('portfolios_projection_assumption')),
@@ -75,14 +99,12 @@ void main() {
       expect(find.text(kPlanoraProjectionAssumptionText), findsOneWidget);
       expect(find.textContaining('return 8%'), findsNothing);
 
-      // Kartu Komposisi Semua Porto sekarang tampil di halaman Tujuan/Portofolio
       await tester.scrollUntilVisible(
-        find.byKey(const Key('global_composition_card')),
+        find.byKey(const Key('tabungan_create_new_button')),
         250,
         scrollable: find.byType(Scrollable).first,
       );
-      expect(find.byKey(const Key('global_composition_card')), findsOneWidget);
-      expect(find.text('Komposisi Semua Porto'), findsOneWidget);
+      expect(find.text('Buat Kantong Tabungan Baru'), findsOneWidget);
 
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pump(const Duration(milliseconds: 50));

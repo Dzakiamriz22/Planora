@@ -250,7 +250,7 @@ class _GlobalCompositionCardState extends State<GlobalCompositionCard> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Komposisi Semua Porto',
+                      'Uangmu tersimpan di mana',
                       style: AppTheme.manrope(
                         size: 13.5,
                         weight: FontWeight.w800,
@@ -258,7 +258,7 @@ class _GlobalCompositionCardState extends State<GlobalCompositionCard> {
                       ),
                     ),
                     Text(
-                      'Ketuk instrumen untuk lihat rincian porto',
+                      'Ketuk instrumen untuk lihat rincian kantong',
                       style: AppTheme.manrope(
                         size: 11.5,
                         color: cs.onSurfaceVariant,

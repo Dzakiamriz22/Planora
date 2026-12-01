@@ -16,6 +16,10 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/), dan p
   - **Total & Preset Setor Multi-Kantong:** input *Total yang mau disetor* + preset cepat (*Sisa target*, *Penuh 1 bln*, *Rp 1 jt*) yang membagi proporsional ke tiap kantong beserta petunjuk lot bulat untuk kantong saham.
 
 ### Changed
+- **Penyelarasan Penuh 4 Tab dengan Prototipe UX (Sprint Audit):**
+  - **Tabungan (`PortfoliosScreen`):** memindahkan kartu donut **Uangmu tersimpan di mana** (`GlobalCompositionCard`) ke paling atas, menambahkan kartu **Atur Jatah Nabung (Bagi Gaji)** tepat di bawahnya, menyelaraskan status bahasa sehari-hari (*Aman*, *Perlu ditambah*, *Tercapai*, *Belum mulai*), empty state (*Belum ada kantong tabungan* → *Buat Dana Darurat*), serta tombol **Buat Kantong Tabungan Baru** di bawah daftar.
+  - **Beranda (`HomeScreen`):** menyusun urutan sesuai prototipe (`Total Saldo Tabungan` → 4 Aksi Cepat → 2 Kartu KPI yang bisa diketuk dengan ikon panah → *Kantong Tabungan* → *Insight Pintar*).
+  - **Transaksi (`CashFlowScreen`) & Profil (`SettingsScreen`):** menyelaraskan judul (**Transaksi**, **Profil**), hero **BOLEH DIPAKAI BULAN INI**, dan status bahasa sehari-hari (*Masih aman*, *Mulai hati-hati*, *Melewati batas*), serta memperbarui 7 screenshot `README.md`.
 - **Navigasi 4 Tab + Tombol `+` Tengah, Gaya Fintech & Bahasa Sehari-hari (PR 2):**
   - Merombak `PlanoraBottomNavBar` dan `StatefulShellRoute` di `lib/app.dart` menjadi **4 tab (`Beranda | Tabungan | Transaksi | Profil`) + tombol `+` tengah (`50x50dp`, `#0E5F43`)** yang langsung membuka lembar **Catat Cepat 3-tab** (`Belanja | Masuk | Nabung`) di `lib/features/shared/quick_record_sheet.dart` tanpa menu perantara.
   - Menyempurnakan gaya visual fintech modern: latar `#F4F6F5` (terang) / `#0D1411` (gelap), kartu radius `20dp` dengan bayangan lembut, serta tombol pil privasi *Sembunyikan/Tampilkan* di Kartu Total.

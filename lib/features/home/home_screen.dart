@@ -235,9 +235,47 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 onToggleHideAmounts: () => _toggleHideAmounts(!hideAmounts),
               ),
 
+              const SizedBox(height: PlanoraSpacing.md),
+
+              // 2. 4 Aksi Cepat (Belanja | Uang Masuk | Setor | Bagi Gaji)
+              Row(
+                key: const Key('home_quick_actions'),
+                children: [
+                  _QuickActionTile(
+                    key: const Key('home_quick_expense_button'),
+                    icon: Icons.shopping_bag_outlined,
+                    label: 'Belanja',
+                    isPrimary: true,
+                    onTap: () =>
+                        showQuickRecordSheet(context, ref: ref, initialTab: 0),
+                  ),
+                  _QuickActionTile(
+                    key: const Key('home_quick_income_button'),
+                    icon: Icons.arrow_downward_rounded,
+                    label: 'Uang Masuk',
+                    onTap: () =>
+                        showQuickRecordSheet(context, ref: ref, initialTab: 1),
+                  ),
+                  _QuickActionTile(
+                    key: const Key('home_quick_deposit_button'),
+                    icon: Icons.savings_outlined,
+                    label: 'Setor',
+                    onTap: () =>
+                        showQuickRecordSheet(context, ref: ref, initialTab: 2),
+                  ),
+                  _QuickActionTile(
+                    key: const Key('home_quick_plan_button'),
+                    icon: Icons.tune_rounded,
+                    label: 'Bagi Gaji',
+                    isGold: true,
+                    onTap: () => context.push('/plans'),
+                  ),
+                ],
+              ),
+
               const SizedBox(height: PlanoraSpacing.sm),
 
-              // 2. Dua kartu kecil sejajar (atau panduan 1 aksi bila Arus Kas bulan ini = 0)
+              // 3. Dua kartu kecil sejajar (keduanya bisa diketuk langsung!)
               if (!hasCashFlowThisMonth) ...[
                 PlanoraCard(
                   key: const Key('home_cashflow_empty_guide'),
@@ -295,12 +333,23 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              Text(
-                                'Boleh dipakai bulan ini',
-                                style: PlanoraTypography.caption(
-                                  color: tokens.inkMuted,
-                                  weight: FontWeight.w700,
-                                ),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      'Boleh dipakai bulan ini',
+                                      style: PlanoraTypography.caption(
+                                        color: tokens.inkMuted,
+                                        weight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ),
+                                  Icon(
+                                    Icons.chevron_right_rounded,
+                                    size: 16,
+                                    color: tokens.inkMuted,
+                                  ),
+                                ],
                               ),
                               const SizedBox(height: 6),
                               Text(
@@ -348,44 +397,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   ),
                 ),
               ],
-
-              const SizedBox(height: PlanoraSpacing.md),
-
-              // 3. 4 Aksi Cepat (Belanja | Uang Masuk | Setor | Bagi Gaji)
-              Row(
-                key: const Key('home_quick_actions'),
-                children: [
-                  _QuickActionTile(
-                    key: const Key('home_quick_expense_button'),
-                    icon: Icons.shopping_bag_outlined,
-                    label: 'Belanja',
-                    isPrimary: true,
-                    onTap: () =>
-                        showQuickRecordSheet(context, ref: ref, initialTab: 0),
-                  ),
-                  _QuickActionTile(
-                    key: const Key('home_quick_income_button'),
-                    icon: Icons.arrow_downward_rounded,
-                    label: 'Uang Masuk',
-                    onTap: () =>
-                        showQuickRecordSheet(context, ref: ref, initialTab: 1),
-                  ),
-                  _QuickActionTile(
-                    key: const Key('home_quick_deposit_button'),
-                    icon: Icons.savings_outlined,
-                    label: 'Setor',
-                    onTap: () =>
-                        showQuickRecordSheet(context, ref: ref, initialTab: 2),
-                  ),
-                  _QuickActionTile(
-                    key: const Key('home_quick_plan_button'),
-                    icon: Icons.tune_rounded,
-                    label: 'Bagi Gaji',
-                    isGold: true,
-                    onTap: () => context.push('/plans'),
-                  ),
-                ],
-              ),
 
               // Kartu pengingat in-app saat izin notifikasi sistem belum aktif
               if (setting != null &&
@@ -660,8 +671,8 @@ class _TotalMoneyCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final sourceSubtitle = goalsCount == 0
-        ? 'Belum ada tujuan yang dicatat'
-        : 'Terkumpul dari $goalsCount tujuan yang kamu catat';
+        ? 'Belum ada kantong tabungan yang dicatat'
+        : 'Tersebar di $goalsCount kantong tabungan & investasi';
 
     return Container(
       key: const Key('home_total_card'),
@@ -863,12 +874,23 @@ class _SavedThisMonthCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(
-            'Sudah nabung bulan ini',
-            style: PlanoraTypography.caption(
-              color: tokens.inkMuted,
-              weight: FontWeight.w700,
-            ),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Sudah nabung bulan ini',
+                  style: PlanoraTypography.caption(
+                    color: tokens.inkMuted,
+                    weight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              Icon(
+                Icons.chevron_right_rounded,
+                size: 16,
+                color: tokens.inkMuted,
+              ),
+            ],
           ),
           const SizedBox(height: 6),
           FittedBox(
@@ -932,9 +954,9 @@ class _HomeGoalCard extends StatelessWidget {
 
     final statusPill = switch (snapshot.projectionV22.status) {
       PortfolioTrackStatusV22.achieved => PlanoraPill.green('Tercapai'),
-      PortfolioTrackStatusV22.notStarted => PlanoraPill.gray('Belum Mulai'),
-      PortfolioTrackStatusV22.onTrack => PlanoraPill.green('Di jalur'),
-      PortfolioTrackStatusV22.offTrack => PlanoraPill.yellow('Perlu dorongan'),
+      PortfolioTrackStatusV22.notStarted => PlanoraPill.gray('Belum mulai'),
+      PortfolioTrackStatusV22.onTrack => PlanoraPill.green('Aman'),
+      PortfolioTrackStatusV22.offTrack => PlanoraPill.yellow('Perlu ditambah'),
     };
 
     String estimateLabel;

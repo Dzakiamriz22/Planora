@@ -42,11 +42,11 @@ Menyiapkan dana darurat, DP rumah, kendaraan, dan tabungan jangka panjang sekali
 
 ## Preview Aplikasi
 
-### 5 Tab Utama
+### Layar Utama
 
-| Beranda | Tujuan | Rencana | Uang Keluar-Masuk | Lainnya |
+| Beranda | Tabungan | Bagi Gaji | Transaksi | Profil |
 | :---: | :---: | :---: | :---: | :---: |
-| <img src="docs/screenshots/01-beranda.png" alt="Beranda Planora" width="170" /> | <img src="docs/screenshots/03-portofolio.png" alt="Tujuan Planora" width="170" /> | <img src="docs/screenshots/04-plan.png" alt="Rencana Planora" width="170" /> | <img src="docs/screenshots/05-arus-kas.png" alt="Uang Keluar-Masuk Planora" width="170" /> | <img src="docs/screenshots/06-pengaturan.png" alt="Lainnya Planora" width="170" /> |
+| <img src="docs/screenshots/01-beranda.png" alt="Beranda Planora" width="170" /> | <img src="docs/screenshots/03-portofolio.png" alt="Tabungan Planora" width="170" /> | <img src="docs/screenshots/04-plan.png" alt="Bagi Gaji Planora" width="170" /> | <img src="docs/screenshots/05-arus-kas.png" alt="Transaksi Planora" width="170" /> | <img src="docs/screenshots/06-pengaturan.png" alt="Profil Planora" width="170" /> |
 
 ### Mode Privasi, Mode Gelap, Detail Tujuan & Formulir
 
