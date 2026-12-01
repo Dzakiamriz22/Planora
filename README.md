@@ -5,12 +5,12 @@
 
   <p>
     <a href="https://github.com/Dzakiamriz22/Planora/releases/latest">
-      <img src="https://img.shields.io/badge/Unduh_APK-v3.5.0-0B4A34?style=for-the-badge&logo=android&logoColor=white" alt="Unduh APK Planora v3.5.0" />
+      <img src="https://img.shields.io/badge/Unduh_APK-v3.5.1-0B4A34?style=for-the-badge&logo=android&logoColor=white" alt="Unduh APK Planora v3.5.1" />
     </a>
   </p>
 
   <p>
-    <img src="https://img.shields.io/badge/Versi-3.5.0-0B4A34?style=flat-square" alt="Versi 3.5.0" />
+    <img src="https://img.shields.io/badge/Versi-3.5.1-0B4A34?style=flat-square" alt="Versi 3.5.1" />
     <img src="https://img.shields.io/badge/Android-Offline-3DDC84?style=flat-square&logo=android&logoColor=white" alt="Android Offline" />
     <img src="https://img.shields.io/badge/Flutter-3.50+-02569B?style=flat-square&logo=flutter&logoColor=white" alt="Flutter" />
     <img src="https://img.shields.io/badge/Skema_DB-v7-43524A?style=flat-square" alt="Skema DB v7" />
@@ -60,7 +60,7 @@ Menyiapkan dana darurat, DP rumah, kendaraan, dan tabungan jangka panjang sekali
 
 ## Unduh & Pasang di Android
 
-1. **Unduh APK terbaru:** [Planora-v3.5.0.apk](https://github.com/Dzakiamriz22/Planora/releases/download/v3.5.0/Planora-v3.5.0.apk) *(atau pilih rilis di halaman [Releases](https://github.com/Dzakiamriz22/Planora/releases/latest))*.
+1. **Unduh APK terbaru:** [Planora-v3.5.1.apk](https://github.com/Dzakiamriz22/Planora/releases/download/v3.5.1/Planora-v3.5.1.apk) *(atau pilih rilis di halaman [Releases](https://github.com/Dzakiamriz22/Planora/releases/latest))*.
 2. Buka file `.apk` di HP Android kamu lalu pilih **Instal / Update** *(data dari versi lama otomatis termigrasi aman)*.
 3. Jika diminta izin *Instal aplikasi dari sumber tidak dikenal*, izinkan untuk melanjutkan pemasangan.
 
@@ -69,7 +69,7 @@ Menyiapkan dana darurat, DP rumah, kendaraan, dan tabungan jangka panjang sekali
 ## Teknologi & Dokumentasi
 
 - **Flutter & Dart** — Antarmuka adaptif mode terang/gelap, logo vektor **Tangga Tujuan**, dan font lokal (`Sora`, `Manrope`, `JetBrains Mono`) agar tetap tajam saat offline.
-- **Drift (SQLite, skema v6)** — 11 tabel lokal dengan migrasi bertahap yang teruji dan terverifikasi.
+- **Drift (SQLite, skema v7)** — 11 tabel lokal dengan migrasi bertahap yang teruji dan terverifikasi.
 - **Riverpod** — State management reaktif untuk sinkronisasi langsung antar layar.
 - **fl_chart** — Donut alokasi, bar perbandingan Aktual vs Target, grafik pertumbuhan saldo 6/12 bulan, stacked bar setoran, sparkline, dan grafik pengeluaran 6 bulan vs budget.
 - **flutter_local_notifications** — Pengingat lokal di perangkat dengan izin minimal (`POST_NOTIFICATIONS` & `RECEIVE_BOOT_COMPLETED`).
