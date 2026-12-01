@@ -255,6 +255,7 @@ class _PlanoraAllocationDonutChartState
                 ),
                 const SizedBox(width: 7),
                 Expanded(
+                  flex: 2,
                   child: Text(
                     s.label,
                     maxLines: 1,
@@ -269,26 +270,38 @@ class _PlanoraAllocationDonutChartState
                   ),
                 ),
                 const SizedBox(width: 6),
-                Text(
-                  PlanoraV22Calc.formatPercent(s.percent),
-                  style: AppTheme.manrope(
-                    size: widget.mini ? 11.5 : 12.5,
-                    weight: FontWeight.w800,
-                    color: cs.onSurface,
-                    tabular: true,
-                  ),
-                ),
-                if (s.amount > 0 && !AppFormatters.hideAmounts) ...[
-                  const SizedBox(width: 6),
-                  Text(
-                    PlanoraChartTokens.compactRupiah(s.amount),
-                    style: AppTheme.manrope(
-                      size: 11,
-                      color: cs.onSurfaceVariant,
-                      tabular: true,
+                Flexible(
+                  flex: 3,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerRight,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          PlanoraV22Calc.formatPercent(s.percent),
+                          style: AppTheme.manrope(
+                            size: widget.mini ? 11.5 : 12.5,
+                            weight: FontWeight.w800,
+                            color: cs.onSurface,
+                            tabular: true,
+                          ),
+                        ),
+                        if (s.amount > 0 && !AppFormatters.hideAmounts) ...[
+                          const SizedBox(width: 6),
+                          Text(
+                            PlanoraChartTokens.compactRupiah(s.amount),
+                            style: AppTheme.manrope(
+                              size: 11,
+                              color: cs.onSurfaceVariant,
+                              tabular: true,
+                            ),
+                          ),
+                        ],
+                      ],
                     ),
                   ),
-                ],
+                ),
               ],
             ),
           ),

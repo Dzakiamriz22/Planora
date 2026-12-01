@@ -6,6 +6,17 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/), dan p
 
 ## [Unreleased]
 
+## [3.6.2] - 2026-12-01
+
+- **Versi aplikasi:** `3.6.2+12`
+- **Skema DB:** `7` (tidak berubah)
+
+### Fixed
+- **Alur Setor Kantong Khusus Saham (Berbasis Lot):**
+  - **Detail Kantong Khusus Saham (`PortfolioDetailScreen`):** tombol utama bawah kini langsung **`Beli Saham`** (membuka form kode saham, jumlah lot `1 lot = 100 lembar`, harga per lembar, dan Penjaga Salah Ketik), bukan form setoran nominal rupiah. Rincian posisi saham juga langsung terbuka otomatis. Untuk kantong campuran (non-saham + saham langsung), tampil 2 tombol berdampingan (**Setor Nominal** & **Beli Saham**).
+  - **Catat Cepat (`+`) → Tab `Nabung` (`QuickRecordSheet`):** kantong khusus saham dipisahkan ke bagian **Kantong Saham (Catat per Lot)** tanpa kolom input nominal `Rp` dan langsung memiliki tombol **`Beli Saham`**, sehingga preset *Sisa target / Penuh 1 bln / Rp 1 jt* hanya membagi ke kantong nominal.
+  - **Guard Lintas Pintu Masuk:** `showQuickRecordSheet` dan `showContributionSheet` otomatis mengalihkan setoran baru untuk kantong khusus saham ke `BuyStockSheet`.
+
 ## [3.6.1] - 2026-12-01
 
 - **Versi aplikasi:** `3.6.1+11`
