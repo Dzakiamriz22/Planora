@@ -40,10 +40,14 @@ class _PortfoliosScreenState extends ConsumerState<PortfoliosScreen> {
     final hideAmounts = ref.watch(hideAmountsProvider);
     final snapshots = ref.watch(portfolioSnapshotsProvider);
     final globalComposition = ref.watch(globalCompositionProvider);
+    final dashboard = ref.watch(dashboardDataProvider);
     final tokens = context.planoraColors;
     final hasAnyTargeted = snapshots.any(
       (s) => s.hasTarget && s.portfolio.category != 'no_target',
     );
+    final monthlyPlanTotal = dashboard.activePlanTotal > 0
+        ? dashboard.activePlanTotal
+        : snapshots.fold<int>(0, (acc, s) => acc + s.portfolio.monthlyPlan);
 
     return Scaffold(
       body: SafeArea(
@@ -69,7 +73,7 @@ class _PortfoliosScreenState extends ConsumerState<PortfoliosScreen> {
                     children: [
                       Expanded(
                         child: Text(
-                          'Kantong Tabungan',
+                          'Tabungan',
                           style: PlanoraTypography.appBarTitle(
                             color: tokens.inkPrimary,
                           ),
@@ -77,24 +81,18 @@ class _PortfoliosScreenState extends ConsumerState<PortfoliosScreen> {
                       ),
                       PlanoraPill.gray('${snapshots.length} kantong'),
                       const SizedBox(width: PlanoraSpacing.xxs),
-                      PlanoraAppBarIconButton(
-                        key: const Key('portfolios_manage_plan_button'),
-                        icon: Icons.tune_rounded,
-                        tooltip: 'Atur Jatah Nabung',
-                        onPressed: () => context.push('/plans'),
-                      ),
                       if (snapshots.length > 1)
                         PlanoraAppBarIconButton(
                           icon: _reordering ? Icons.check : Icons.swap_vert,
                           tooltip: _reordering
                               ? 'Selesai urutkan'
-                              : 'Atur urutan porto',
+                              : 'Atur urutan kantong',
                           onPressed: () =>
                               setState(() => _reordering = !_reordering),
                         ),
                       PlanoraAppBarIconButton(
                         icon: Icons.add,
-                        tooltip: 'Tambah porto baru',
+                        tooltip: 'Buat kantong baru',
                         filled: true,
                         onPressed: () => context.push('/portfolios/new'),
                       ),
@@ -108,10 +106,10 @@ class _PortfoliosScreenState extends ConsumerState<PortfoliosScreen> {
                           child: Center(
                             child: PlanoraEmptyState(
                               icon: Icons.account_balance_wallet_outlined,
-                              title: 'Belum ada portofolio',
+                              title: 'Belum ada kantong tabungan',
                               nextStep:
-                                  'Tambahkan portofolio tujuan keuangan pertamamu untuk mulai mencatat setoran dan komposisi komponen.',
-                              actionLabel: 'Tambah Porto',
+                                  'Yuk buat Dana Darurat dulu supaya kamu punya pegangan saat butuh mendadak.',
+                              actionLabel: 'Buat Dana Darurat',
                               onAction: () => context.push('/portfolios/new'),
                             ),
                           ),
@@ -184,6 +182,86 @@ class _PortfoliosScreenState extends ConsumerState<PortfoliosScreen> {
                               padding:
                                   const EdgeInsets.fromLTRB(16, 4, 16, 28),
                               children: [
+                                // 1. Donut "Uangmu tersimpan di mana" di paling atas
+                                if (!globalComposition.isEmpty) ...[
+                                  GlobalCompositionCard(
+                                    composition: globalComposition,
+                                    hideAmounts: hideAmounts,
+                                    onTapPortfolio: (pid) =>
+                                        context.push('/portfolios/$pid'),
+                                  ),
+                                  const SizedBox(height: PlanoraSpacing.sm),
+                                ],
+
+                                // 2. Kartu pintar "Atur Jatah Nabung (Bagi Gaji)"
+                                PlanoraCard(
+                                  key: const Key('tabungan_bagigaji_card'),
+                                  onTap: () => context.push('/plans'),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 14,
+                                    vertical: 14,
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      Container(
+                                        width: 40,
+                                        height: 40,
+                                        decoration: BoxDecoration(
+                                          color: Theme.of(context).brightness ==
+                                                  Brightness.dark
+                                              ? const Color(0xFF2A2110)
+                                              : const Color(0xFFFEF5E4),
+                                          borderRadius:
+                                              BorderRadius.circular(13),
+                                        ),
+                                        child: Icon(
+                                          Icons.tune_rounded,
+                                          size: 20,
+                                          color: tokens.goldAccent,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 12),
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              'Atur Jatah Nabung (Bagi Gaji)',
+                                              style: PlanoraTypography.cardTitle(
+                                                color: tokens.inkPrimary,
+                                              ),
+                                            ),
+                                            const SizedBox(height: 2),
+                                            Text(
+                                              'Nabung ${AppFormatters.rupiah(monthlyPlanTotal)}/bln · dibagi ke ${snapshots.length} kantong',
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: PlanoraTypography.caption(
+                                                color: tokens.inkMuted,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                      Icon(
+                                        Icons.chevron_right_rounded,
+                                        size: 20,
+                                        color: tokens.inkMuted,
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(height: PlanoraSpacing.md),
+
+                                // 3. Daftar Kantong Tabungan
+                                Text(
+                                  'Kantong Tabungan',
+                                  style: PlanoraTypography.sectionTitle(
+                                    color: tokens.inkPrimary,
+                                  ),
+                                ),
+                                const SizedBox(height: PlanoraSpacing.xs),
                                 for (var i = 0; i < snapshots.length; i++) ...[
                                   if (i > 0)
                                     const SizedBox(
@@ -207,11 +285,14 @@ class _PortfoliosScreenState extends ConsumerState<PortfoliosScreen> {
                                   ),
                                 ],
                                 const SizedBox(height: PlanoraSpacing.md),
-                                GlobalCompositionCard(
-                                  composition: globalComposition,
-                                  hideAmounts: hideAmounts,
-                                  onTapPortfolio: (pid) =>
-                                      context.push('/portfolios/$pid'),
+
+                                // 4. Tombol Buat Kantong Tabungan Baru
+                                PlanoraPrimaryButton(
+                                  key: const Key('tabungan_create_new_button'),
+                                  label: 'Buat Kantong Tabungan Baru',
+                                  icon: Icons.add_rounded,
+                                  onPressed: () =>
+                                      context.push('/portfolios/new'),
                                 ),
                               ],
                             ),
@@ -259,9 +340,9 @@ class _PortfolioCard extends StatelessWidget {
 
     final statusPill = switch (snapshot.projectionV22.status) {
       PortfolioTrackStatusV22.achieved => PlanoraPill.green('Tercapai'),
-      PortfolioTrackStatusV22.notStarted => PlanoraPill.gray('Belum Mulai'),
-      PortfolioTrackStatusV22.onTrack => PlanoraPill.green('On Track'),
-      PortfolioTrackStatusV22.offTrack => PlanoraPill.danger('Off Track'),
+      PortfolioTrackStatusV22.notStarted => PlanoraPill.gray('Belum mulai'),
+      PortfolioTrackStatusV22.onTrack => PlanoraPill.green('Aman'),
+      PortfolioTrackStatusV22.offTrack => PlanoraPill.yellow('Perlu ditambah'),
     };
 
     final progressStatus =

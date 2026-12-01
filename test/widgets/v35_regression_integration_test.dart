@@ -202,6 +202,11 @@ void main() {
         );
         await tester.pumpAndSettle();
         expect(find.text(AppFormatters.maskedRupiah), findsWidgets);
+        await tester.scrollUntilVisible(
+          find.text(kPlanoraProjectionAssumptionText),
+          250,
+          scrollable: find.byType(Scrollable).first,
+        );
         expect(find.text(kPlanoraProjectionAssumptionText), findsOneWidget);
 
         await tester.pumpWidget(

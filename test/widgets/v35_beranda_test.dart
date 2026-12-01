@@ -203,13 +203,13 @@ void main() {
         expect(find.text('Setor'), findsOneWidget);
         expect(find.text('Bagi Gaji'), findsOneWidget);
 
-        // Urutan vertikal: Kartu Total -> 2 Kartu Sejajar -> 4 Aksi Cepat
+        // Urutan vertikal sesuai prototipe: Kartu Total -> 4 Aksi Cepat -> 2 Kartu Sejajar
         final totalY =
             tester.getTopLeft(find.byKey(const Key('home_total_card'))).dy;
         final quickActionsY =
             tester.getTopLeft(find.byKey(const Key('home_quick_actions'))).dy;
-        expect(totalY, lessThan(cfTop));
-        expect(cfTop, lessThan(quickActionsY));
+        expect(totalY, lessThan(quickActionsY));
+        expect(quickActionsY, lessThan(cfTop));
 
         // Ketuk "Belanja" -> langsung buka lembar Catat Cepat 3 tab (Belanja | Masuk | Nabung)
         await tester.tap(find.byKey(const Key('home_quick_expense_button')));

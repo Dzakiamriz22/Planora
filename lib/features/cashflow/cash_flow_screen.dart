@@ -62,10 +62,10 @@ class _CashFlowScreenState extends ConsumerState<CashFlowScreen> {
     final tokens = context.planoraColors;
 
     final budgetPill = switch (summary.budgetStatus) {
-      ExpenseBudgetStatus.noBudget => PlanoraPill.gray('Budget belum diatur'),
-      ExpenseBudgetStatus.onTrack => PlanoraPill.green('On Track'),
-      ExpenseBudgetStatus.warning => PlanoraPill.yellow('Hati-hati'),
-      ExpenseBudgetStatus.overBudget => PlanoraPill.danger('Over Budget'),
+      ExpenseBudgetStatus.noBudget => PlanoraPill.gray('Batas belum diatur'),
+      ExpenseBudgetStatus.onTrack => PlanoraPill.green('Masih aman'),
+      ExpenseBudgetStatus.warning => PlanoraPill.yellow('Mulai hati-hati'),
+      ExpenseBudgetStatus.overBudget => PlanoraPill.danger('Melewati batas'),
     };
 
     final expenseDonutSlices = summary.expenseByCategory
@@ -99,13 +99,13 @@ class _CashFlowScreenState extends ConsumerState<CashFlowScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Arus Kas',
+                        'Transaksi',
                         style: PlanoraTypography.appBarTitle(
                           color: tokens.inkPrimary,
                         ),
                       ),
                       Text(
-                        'Pemasukan dan pengeluaran harian',
+                        'Belanja dan uang masuk harian',
                         style: PlanoraTypography.caption(
                           color: tokens.inkMuted,
                         ),
@@ -149,7 +149,7 @@ class _CashFlowScreenState extends ConsumerState<CashFlowScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'SISA KAS BULAN INI',
+                    'BOLEH DIPAKAI BULAN INI',
                     style: PlanoraTypography.microLabel(
                       color: tokens.inkMuted,
                     ),
@@ -166,7 +166,7 @@ class _CashFlowScreenState extends ConsumerState<CashFlowScreen> {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    'Pemasukan aktual − Pengeluaran − Setoran ke portofolio',
+                    'Masuk − Belanja − Nabung',
                     style: PlanoraTypography.caption(color: tokens.inkMuted),
                   ),
                   const SizedBox(height: PlanoraSpacing.sm),

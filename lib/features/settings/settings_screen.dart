@@ -897,7 +897,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 Padding(
                   padding: const EdgeInsets.only(bottom: 12),
                   child: Text(
-                    'Pengaturan',
+                    'Profil',
                     style: PlanoraTypography.appBarTitle(
                       color: tokens.inkPrimary,
                     ),
