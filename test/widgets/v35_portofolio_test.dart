@@ -75,6 +75,15 @@ void main() {
       expect(find.text(kPlanoraProjectionAssumptionText), findsOneWidget);
       expect(find.textContaining('return 8%'), findsNothing);
 
+      // Kartu Komposisi Semua Porto sekarang tampil di halaman Tujuan/Portofolio
+      await tester.scrollUntilVisible(
+        find.byKey(const Key('global_composition_card')),
+        250,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.byKey(const Key('global_composition_card')), findsOneWidget);
+      expect(find.text('Komposisi Semua Porto'), findsOneWidget);
+
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pump(const Duration(milliseconds: 50));
       await db.close();
