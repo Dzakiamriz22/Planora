@@ -25,19 +25,24 @@ void main() {
   });
 
   group('Bab 11.3 & 11.4 — Widget test Plan %, Navigasi, dan Logo Tangga Tujuan', () {
-    testWidgets('BottomNav menampilkan tab Rencana (bukan Fase)', (tester) async {
+    testWidgets('BottomNav menampilkan 4 tab + tombol + tengah (bukan Fase)', (tester) async {
       await tester.pumpWidget(
         MaterialApp(
           theme: AppTheme.light(),
           home: Scaffold(
             bottomNavigationBar: PlanoraBottomNavBar(
-              currentIndex: 2,
+              currentIndex: 0,
               onTap: (_) {},
+              onCenterTap: () {},
             ),
           ),
         ),
       );
-      expect(find.text('Rencana'), findsOneWidget);
+      expect(find.text('Beranda'), findsOneWidget);
+      expect(find.text('Tabungan'), findsOneWidget);
+      expect(find.text('Transaksi'), findsOneWidget);
+      expect(find.text('Profil'), findsOneWidget);
+      expect(find.byKey(const Key('nav_center_add_button')), findsOneWidget);
       expect(find.text('Fase'), findsNothing);
     });
 

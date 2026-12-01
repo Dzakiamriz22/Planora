@@ -29,8 +29,8 @@ class PlanoraRadius {
   static const double xs = 8;
   static const double sm = 12;
   static const double input = 13;
-  static const double button = 14;
-  static const double card = 18;
+  static const double button = 15;
+  static const double card = 20;
   static const double sheet = 24;
   static const double pill = 999;
 

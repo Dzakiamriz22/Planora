@@ -6,7 +6,7 @@ class PlanoraColors {
   static const Color primary = Color(0xFF0B4A34);
   static const Color greenBright = Color(0xFF0E5F43);
   static const Color greenSoft = Color(0xFFDCEBE2);
-  static const Color screenBg = Color(0xFFF6F8F5);
+  static const Color screenBg = Color(0xFFF4F6F5);
   static const Color cardSurface = Color(0xFFFFFFFF);
   static const Color cardBorder = Color(0xFFE4EAE2);
   static const Color inputBorder = Color(0xFFDBE3DA);
@@ -47,8 +47,8 @@ class PlanoraColors {
     0xFFB3402A,
   ];
 
-  static const Color darkBg = Color(0xFF101613);
-  static const Color darkCard = Color(0xFF1A211C);
+  static const Color darkBg = Color(0xFF0D1411);
+  static const Color darkCard = Color(0xFF16211C);
   static const Color darkBorder = Color(0xFF2E3A32);
   static const Color darkInkPrimary = Color(0xFFE8EFEA);
   static const Color darkInkSecondary = Color(0xFFB9C6BD);

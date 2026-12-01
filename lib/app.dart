@@ -14,6 +14,7 @@ import 'package:planora/features/portfolios/portfolios_screen.dart';
 import 'package:planora/features/profile/profile_screen.dart';
 import 'package:planora/features/settings/settings_screen.dart';
 import 'package:planora/features/shared/planora_providers.dart';
+import 'package:planora/features/shared/quick_record_sheet.dart';
 import 'package:planora/features/splash/splash_screen.dart';
 import 'package:planora/widgets/planora_widgets.dart';
 
@@ -72,14 +73,6 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           StatefulShellBranch(
             routes: [
               GoRoute(
-                path: '/plans',
-                builder: (context, state) => const PlansScreen(),
-              ),
-            ],
-          ),
-          StatefulShellBranch(
-            routes: [
-              GoRoute(
                 path: '/cashflow',
                 builder: (context, state) => const CashFlowScreen(),
               ),
@@ -94,6 +87,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             ],
           ),
         ],
+      ),
+      GoRoute(
+        path: '/plans',
+        builder: (context, state) => const PlansScreen(),
       ),
       GoRoute(
         path: '/profile',
@@ -133,13 +130,13 @@ final appRouterProvider = Provider<GoRouter>((ref) {
   );
 });
 
-class _AppShell extends StatelessWidget {
+class _AppShell extends ConsumerWidget {
   const _AppShell({required this.navigationShell});
 
   final StatefulNavigationShell navigationShell;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return Scaffold(
       body: navigationShell,
       bottomNavigationBar: PlanoraBottomNavBar(
@@ -150,6 +147,7 @@ class _AppShell extends StatelessWidget {
             initialLocation: index == navigationShell.currentIndex,
           );
         },
+        onCenterTap: () => showQuickRecordSheet(context, ref: ref),
       ),
     );
   }

@@ -69,14 +69,20 @@ class _PortfoliosScreenState extends ConsumerState<PortfoliosScreen> {
                     children: [
                       Expanded(
                         child: Text(
-                          'Portofolio',
+                          'Kantong Tabungan',
                           style: PlanoraTypography.appBarTitle(
                             color: tokens.inkPrimary,
                           ),
                         ),
                       ),
-                      PlanoraPill.gray('${snapshots.length} porto'),
+                      PlanoraPill.gray('${snapshots.length} kantong'),
                       const SizedBox(width: PlanoraSpacing.xxs),
+                      PlanoraAppBarIconButton(
+                        key: const Key('portfolios_manage_plan_button'),
+                        icon: Icons.tune_rounded,
+                        tooltip: 'Atur Jatah Nabung',
+                        onPressed: () => context.push('/plans'),
+                      ),
                       if (snapshots.length > 1)
                         PlanoraAppBarIconButton(
                           icon: _reordering ? Icons.check : Icons.swap_vert,

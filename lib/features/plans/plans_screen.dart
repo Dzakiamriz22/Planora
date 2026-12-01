@@ -209,6 +209,14 @@ class PlansScreen extends ConsumerWidget {
           children: [
             Row(
               children: [
+                if (Navigator.of(context).canPop()) ...[
+                  PlanoraAppBarIconButton(
+                    icon: Icons.arrow_back_rounded,
+                    tooltip: 'Kembali',
+                    onPressed: () => context.pop(),
+                  ),
+                  const SizedBox(width: PlanoraSpacing.xs),
+                ],
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -220,7 +228,7 @@ class PlansScreen extends ConsumerWidget {
                         ),
                       ),
                       Text(
-                        'Pembagian setoran bulan ini berbasis persen',
+                        'Atur Jatah Nabung · Pembagian bulanan berbasis persen',
                         style: PlanoraTypography.caption(
                           color: tokens.inkMuted,
                         ),

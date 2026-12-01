@@ -201,16 +201,16 @@ void main() {
         await tester.tap(find.text('Pilih Ulang'));
         expect(errorTapped, 1);
 
-        // Pastikan 5 tab navigasi tetap konsisten (label bahasa awam)
+        // Pastikan 4 tab navigasi + tombol (+) tengah konsisten
         expect(find.text('Beranda'), findsOneWidget);
-        expect(find.text('Tujuan'), findsOneWidget);
-        expect(find.text('Rencana'), findsOneWidget);
-        expect(find.text('Uang Keluar-Masuk'), findsOneWidget);
-        expect(find.text('Lainnya'), findsOneWidget);
+        expect(find.text('Tabungan'), findsOneWidget);
+        expect(find.text('Transaksi'), findsOneWidget);
+        expect(find.text('Profil'), findsOneWidget);
+        expect(find.byKey(const Key('nav_center_add_button')), findsOneWidget);
 
-        await tester.tap(find.text('Uang Keluar-Masuk'));
+        await tester.tap(find.text('Transaksi'));
         await tester.pump();
-        expect(selectedTab, 3);
+        expect(selectedTab, 2);
       });
     }
 
