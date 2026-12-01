@@ -40,7 +40,7 @@ class _PortfolioDetailScreenState extends ConsumerState<PortfolioDetailScreen> {
   int _tenorMonths = 240;
   double _illustrativeRatePct = 6.75;
   String _donutMode = 'actual'; // 'actual' | 'target'
-  final Set<String> _expandedStockComponentIds = {};
+  final Set<String> _toggledStockComponentIds = {};
 
   Future<void> _confirmDeleteStockTransaction(StockTransaction tx) async {
     final sideLabel = tx.side == StockLotCalc.sideBuy ? 'beli' : 'jual';
@@ -1056,17 +1056,20 @@ class _PortfolioDetailScreenState extends ConsumerState<PortfolioDetailScreen> {
                                         highlightNominal:
                                             summary.componentInputMode ==
                                                 'nominal',
-                                        expanded: _expandedStockComponentIds
-                                            .contains(snap.components[i].id),
+                                        expanded: snap.isStockOnly
+                                            ? !_toggledStockComponentIds
+                                                .contains(snap.components[i].id)
+                                            : _toggledStockComponentIds
+                                                .contains(snap.components[i].id),
                                         onToggleExpand: () {
                                           setState(() {
                                             final cid = snap.components[i].id;
-                                            if (_expandedStockComponentIds
+                                            if (_toggledStockComponentIds
                                                 .contains(cid)) {
-                                              _expandedStockComponentIds
+                                              _toggledStockComponentIds
                                                   .remove(cid);
                                             } else {
-                                              _expandedStockComponentIds
+                                              _toggledStockComponentIds
                                                   .add(cid);
                                             }
                                           });
@@ -1408,7 +1411,9 @@ class _PortfolioDetailScreenState extends ConsumerState<PortfolioDetailScreen> {
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             Text(
-                              'Setoran Terakhir',
+                              snap.isStockOnly
+                                  ? 'Riwayat Transaksi Terakhir'
+                                  : 'Setoran Terakhir',
                               style: AppTheme.manrope(
                                 size: 13.5,
                                 weight: FontWeight.w800,
@@ -1447,7 +1452,9 @@ class _PortfolioDetailScreenState extends ConsumerState<PortfolioDetailScreen> {
                                 padding:
                                     const EdgeInsets.symmetric(vertical: 8),
                                 child: Text(
-                                  'Belum ada setoran tercatat. Ketuk "+ Catat Setoran" di bawah.',
+                                  snap.isStockOnly
+                                      ? 'Belum ada transaksi saham tercatat. Ketuk "Beli Saham" di bawah.'
+                                      : 'Belum ada setoran tercatat. Ketuk "Setor ke Kantong Ini" di bawah.',
                                   style: AppTheme.manrope(
                                     size: 12,
                                     color: cs.onSurfaceVariant,
@@ -1592,17 +1599,74 @@ class _PortfolioDetailScreenState extends ConsumerState<PortfolioDetailScreen> {
                   ),
                 ),
               ),
-              child: PlanoraPrimaryButton(
-                key: const Key('portfolio_detail_primary_deposit_button'),
-                label: 'Setor ke Kantong Ini',
-                icon: Icons.add_rounded,
-                onPressed: () => showQuickRecordSheet(
-                  context,
-                  ref: ref,
-                  initialTab: 2,
-                  fixedPortfolioId: p.id,
-                ),
-              ),
+              child: snap.isStockOnly && snap.primaryStockComponent != null
+                  ? PlanoraPrimaryButton(
+                      key: const Key('portfolio_detail_primary_buy_stock_button'),
+                      label: 'Beli Saham',
+                      icon: Icons.add_rounded,
+                      onPressed: () => showBuyStockSheet(
+                        context,
+                        ref: ref,
+                        componentId: snap.primaryStockComponent!.id,
+                      ),
+                    )
+                  : snap.hasStockComponent && snap.primaryStockComponent != null
+                      ? Row(
+                          children: [
+                            Expanded(
+                              child: PlanoraPrimaryButton(
+                                key: const Key(
+                                  'portfolio_detail_primary_deposit_button',
+                                ),
+                                label: 'Setor Nominal',
+                                icon: Icons.add_rounded,
+                                onPressed: () => showQuickRecordSheet(
+                                  context,
+                                  ref: ref,
+                                  initialTab: 2,
+                                  fixedPortfolioId: p.id,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: SizedBox(
+                                height: 50,
+                                child: OutlinedButton.icon(
+                                  key: const Key(
+                                    'portfolio_detail_primary_buy_stock_button',
+                                  ),
+                                  onPressed: () => showBuyStockSheet(
+                                    context,
+                                    ref: ref,
+                                    componentId: snap.primaryStockComponent!.id,
+                                  ),
+                                  icon: const Icon(Icons.show_chart_rounded,
+                                      size: 18),
+                                  label: const Text('Beli Saham'),
+                                  style: OutlinedButton.styleFrom(
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(14),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        )
+                      : PlanoraPrimaryButton(
+                          key: const Key(
+                            'portfolio_detail_primary_deposit_button',
+                          ),
+                          label: 'Setor ke Kantong Ini',
+                          icon: Icons.add_rounded,
+                          onPressed: () => showQuickRecordSheet(
+                            context,
+                            ref: ref,
+                            initialTab: 2,
+                            fixedPortfolioId: p.id,
+                          ),
+                        ),
             ),
           ],
         ),

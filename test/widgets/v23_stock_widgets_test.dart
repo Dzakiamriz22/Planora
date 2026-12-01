@@ -205,9 +205,8 @@ void main() {
         );
         await tester.ensureVisible(toggleFinder);
         await tester.pumpAndSettle();
-        await tester.tap(toggleFinder);
-        await tester.pumpAndSettle();
 
+        // Pada kantong khusus saham (100% lot), rincian saham langsung terbuka
         expect(find.byKey(const Key('legacy_opening_row')), findsOneWidget);
         expect(find.text('Saldo awal (belum dirinci per lot)'), findsOneWidget);
         expect(find.text('ADRO'), findsWidgets);

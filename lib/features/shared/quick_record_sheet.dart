@@ -2,13 +2,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:planora/core/calc/cash_flow_calc.dart';
-import 'package:planora/core/calc/stock_lot_calc.dart';
 import 'package:planora/core/format/formatters.dart';
 import 'package:planora/core/theme/planora_colors.dart';
 import 'package:planora/core/theme/planora_tokens.dart';
 import 'package:planora/data/db/app_database.dart';
 import 'package:planora/data/repositories/cash_flow_repository.dart';
 import 'package:planora/data/repositories/portfolio_repository.dart';
+import 'package:planora/features/portfolios/stock_transaction_sheets.dart';
 import 'package:planora/features/shared/planora_providers.dart';
 import 'package:planora/widgets/planora_design_system.dart';
 import 'package:planora/widgets/planora_widgets.dart';
@@ -142,8 +142,28 @@ Future<bool?> showQuickRecordSheet(
   required WidgetRef ref,
   int initialTab = 0, // 0 = Belanja, 1 = Masuk, 2 = Nabung
   String? fixedPortfolioId,
-}) {
-  return showModalBottomSheet<bool>(
+}) async {
+  // Jika kantong tujuan adalah 100% Saham langsung (lot), langsung buka form
+  // Beli Saham (lot & harga/lembar), bukan form setoran nominal rupiah.
+  if (fixedPortfolioId != null) {
+    final fixedSnap = ref
+        .read(portfolioSnapshotsProvider)
+        .where((s) => s.portfolio.id == fixedPortfolioId)
+        .firstOrNull;
+    if (fixedSnap != null &&
+        fixedSnap.isStockOnly &&
+        fixedSnap.primaryStockComponent != null) {
+      await showBuyStockSheet(
+        context,
+        ref: ref,
+        componentId: fixedSnap.primaryStockComponent!.id,
+      );
+      return true;
+    }
+  }
+
+  String? requestedBuyStockComponentId;
+  final result = await showModalBottomSheet<bool>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
@@ -151,18 +171,34 @@ Future<bool?> showQuickRecordSheet(
     builder: (ctx) => _QuickRecordSheet(
       initialTab: fixedPortfolioId != null ? 2 : initialTab.clamp(0, 2),
       fixedPortfolioId: fixedPortfolioId,
+      onRequestBuyStock: (componentId) {
+        requestedBuyStockComponentId = componentId;
+        Navigator.of(ctx).pop(false);
+      },
     ),
   );
+
+  if (requestedBuyStockComponentId != null && context.mounted) {
+    await showBuyStockSheet(
+      context,
+      ref: ref,
+      componentId: requestedBuyStockComponentId!,
+    );
+    return true;
+  }
+  return result;
 }
 
 class _QuickRecordSheet extends ConsumerStatefulWidget {
   const _QuickRecordSheet({
     required this.initialTab,
     this.fixedPortfolioId,
+    this.onRequestBuyStock,
   });
 
   final int initialTab;
   final String? fixedPortfolioId;
+  final ValueChanged<String>? onRequestBuyStock;
 
   @override
   ConsumerState<_QuickRecordSheet> createState() => _QuickRecordSheetState();
@@ -235,11 +271,14 @@ class _QuickRecordSheetState extends ConsumerState<_QuickRecordSheet> {
     _totalDepositCtrl.text = sum > 0 ? AppFormatters.number(sum) : '0';
   }
 
-  void _ensureMultiControllers(List<PortfolioSnapshot> snapshots) {
+  void _ensureMultiControllers(
+    List<PortfolioSnapshot> nominalSnapshots,
+    List<PortfolioSnapshot> allSnapshots,
+  ) {
     if (_multiInitialized) return;
     _multiInitialized = true;
     var initSum = 0;
-    for (final s in snapshots) {
+    for (final s in nominalSnapshots) {
       final initial = s.portfolio.monthlyPlan;
       initSum += initial;
       _multiDepositCtrls[s.portfolio.id] = TextEditingController(
@@ -248,10 +287,11 @@ class _QuickRecordSheetState extends ConsumerState<_QuickRecordSheet> {
     }
     _totalDepositCtrl.text = initSum > 0 ? AppFormatters.number(initSum) : '0';
     if (_isSinglePocketDeposit) {
-      final target = snapshots
+      final target = allSnapshots
           .where((s) => s.portfolio.id == widget.fixedPortfolioId)
           .firstOrNull;
       if (target != null &&
+          !target.isStockOnly &&
           _amountCtrl.text.trim().isEmpty &&
           target.portfolio.monthlyPlan > 0) {
         _amountCtrl.text = AppFormatters.number(target.portfolio.monthlyPlan);
@@ -493,10 +533,12 @@ class _QuickRecordSheetState extends ConsumerState<_QuickRecordSheet> {
     final tokens = context.planoraColors;
     final categories = ref.watch(cashFlowCategoriesStreamProvider).value ?? [];
     final snapshots = ref.watch(portfolioSnapshotsProvider);
+    final nominalSnapshots = snapshots.where((s) => !s.isStockOnly).toList();
+    final stockOnlySnapshots = snapshots.where((s) => s.isStockOnly).toList();
     final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
 
     if (snapshots.isNotEmpty) {
-      _ensureMultiControllers(snapshots);
+      _ensureMultiControllers(nominalSnapshots, snapshots);
     }
 
     final cfType =
@@ -513,7 +555,7 @@ class _QuickRecordSheetState extends ConsumerState<_QuickRecordSheet> {
 
     var multiTotal = 0;
     if (_tabIndex == 2 && !_isSinglePocketDeposit) {
-      for (final s in snapshots) {
+      for (final s in nominalSnapshots) {
         final raw = _multiDepositCtrls[s.portfolio.id]?.text ?? '';
         multiTotal += int.tryParse(raw.replaceAll(RegExp(r'[^0-9]'), '')) ?? 0;
       }
@@ -658,7 +700,20 @@ class _QuickRecordSheetState extends ConsumerState<_QuickRecordSheet> {
                   },
                 )
               else if (_isSinglePocketDeposit && fixedSnapshot != null) ...[
-                // Setor khusus 1 kantong dengan chip nominal cepat
+                if (fixedSnapshot.isStockOnly &&
+                    fixedSnapshot.primaryStockComponent != null) ...[
+                  PlanoraEmptyState(
+                    icon: Icons.show_chart_rounded,
+                    title: 'Kantong khusus Saham Langsung',
+                    nextStep:
+                        'Pembelian di kantong ini dicatat berdasarkan kode saham, jumlah lot (1 lot = 100 lembar), dan harga per lembar.',
+                    actionLabel: 'Beli Saham',
+                    onAction: () => widget.onRequestBuyStock?.call(
+                      fixedSnapshot.primaryStockComponent!.id,
+                    ),
+                  ),
+                ] else ...[
+                  // Setor khusus 1 kantong dengan chip nominal cepat
                 Wrap(
                   spacing: 8,
                   runSpacing: 8,
@@ -771,254 +826,348 @@ class _QuickRecordSheetState extends ConsumerState<_QuickRecordSheet> {
                     child: Text(_saving ? 'Menyimpan...' : 'Simpan Setoran'),
                   ),
                 ),
+                ],
               ] else ...[
-                // Setor sekaligus ke semua kantong (Total + Preset + nominal per baris bebas diedit)
-                Builder(
-                  builder: (_) {
-                    final dash = ref.watch(dashboardDataProvider);
-                    final saveLeft =
-                        (dash.activePlanTotal - dash.thisMonthDeposit)
-                            .clamp(0, dash.activePlanTotal);
-                    final planFull = dash.activePlanTotal > 0
-                        ? dash.activePlanTotal
-                        : snapshots.fold<int>(
-                            0,
-                            (acc, s) => acc + s.portfolio.monthlyPlan,
-                          );
-                    return Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        RupiahTextField(
-                          key: const Key('multi_deposit_total_field'),
-                          controller: _totalDepositCtrl,
-                          label: 'Total yang mau disetor (bisa diubah bebas)',
-                          onChanged: (_) {
-                            final nextTotal = int.tryParse(
-                                  _totalDepositCtrl.text.replaceAll(
-                                    RegExp(r'[^0-9]'),
-                                    '',
-                                  ),
-                                ) ??
-                                0;
-                            setState(() {
-                              _distributeTotalToPockets(nextTotal, snapshots);
-                            });
-                          },
-                        ),
-                        const SizedBox(height: PlanoraSpacing.xs),
-                        Wrap(
-                          spacing: 8,
-                          runSpacing: 6,
-                          children: [
-                            if (saveLeft > 0)
-                              ActionChip(
-                                key: const Key('multi_deposit_preset_left'),
-                                label: Text(
-                                  'Sisa target ${AppFormatters.rupiah(saveLeft)}',
-                                ),
-                                onPressed: () {
-                                  setState(() {
-                                    _totalDepositCtrl.text =
-                                        AppFormatters.number(saveLeft);
-                                    _distributeTotalToPockets(
-                                      saveLeft,
-                                      snapshots,
-                                    );
-                                  });
-                                },
-                              ),
-                            if (planFull > 0)
-                              ActionChip(
-                                key: const Key('multi_deposit_preset_full'),
-                                label: const Text('Penuh 1 bln'),
-                                onPressed: () {
-                                  setState(() {
-                                    _totalDepositCtrl.text =
-                                        AppFormatters.number(planFull);
-                                    _distributeTotalToPockets(
-                                      planFull,
-                                      snapshots,
-                                    );
-                                  });
-                                },
-                              ),
-                            ActionChip(
-                              key: const Key('multi_deposit_preset_1m'),
-                              label: const Text('Rp 1 jt'),
-                              onPressed: () {
-                                setState(() {
-                                  _totalDepositCtrl.text =
-                                      AppFormatters.number(1000000);
-                                  _distributeTotalToPockets(
-                                    1000000,
-                                    snapshots,
-                                  );
-                                });
-                              },
-                            ),
-                          ],
-                        ),
-                      ],
-                    );
-                  },
-                ),
-                const SizedBox(height: PlanoraSpacing.sm),
-                Text(
-                  'Pembagian per kantong (ketuk angka untuk ubah)',
-                  style: PlanoraTypography.caption(
-                    color: tokens.inkMuted,
-                    weight: FontWeight.w600,
-                  ),
-                ),
-                const SizedBox(height: PlanoraSpacing.xs),
-                PlanoraCard(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 6,
-                  ),
-                  child: Column(
-                    children: [
-                      for (var i = 0; i < snapshots.length; i++) ...[
-                        if (i > 0) const Divider(height: 1),
-                        Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 8),
-                          child: Row(
+                // Setor sekaligus ke kantong nominal (Total + Preset + nominal per baris bebas diedit)
+                if (nominalSnapshots.isNotEmpty) ...[
+                  Builder(
+                    builder: (_) {
+                      final dash = ref.watch(dashboardDataProvider);
+                      final planFull = nominalSnapshots.fold<int>(
+                        0,
+                        (acc, s) => acc + s.portfolio.monthlyPlan,
+                      );
+                      final saveLeft = stockOnlySnapshots.isEmpty
+                          ? (dash.activePlanTotal - dash.thisMonthDeposit)
+                              .clamp(0, dash.activePlanTotal)
+                          : (planFull - dash.thisMonthDeposit)
+                              .clamp(0, planFull);
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          RupiahTextField(
+                            key: const Key('multi_deposit_total_field'),
+                            controller: _totalDepositCtrl,
+                            label: 'Total yang mau disetor (bisa diubah bebas)',
+                            onChanged: (_) {
+                              final nextTotal = int.tryParse(
+                                    _totalDepositCtrl.text.replaceAll(
+                                      RegExp(r'[^0-9]'),
+                                      '',
+                                    ),
+                                  ) ??
+                                  0;
+                              setState(() {
+                                _distributeTotalToPockets(
+                                  nextTotal,
+                                  nominalSnapshots,
+                                );
+                              });
+                            },
+                          ),
+                          const SizedBox(height: PlanoraSpacing.xs),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 6,
                             children: [
-                              PortfolioDot(
-                                color: Color(snapshots[i].portfolio.color),
-                                size: 10,
-                              ),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      snapshots[i].portfolio.name,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: PlanoraTypography.cardTitle(
-                                        color: tokens.inkPrimary,
-                                      ),
-                                    ),
-                                    Text(
-                                      snapshots[i].components.any(
-                                            (c) =>
-                                                c.mechanism ==
-                                                StockLotCalc.mechanismLotBased,
-                                          )
-                                          ? 'Saham lot bulat (1 lot = 100 lbr) · dana siap beli'
-                                          : 'Saldo ${AppFormatters.rupiah(snapshots[i].balance)}',
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: PlanoraTypography.caption(
-                                        color: tokens.inkMuted,
-                                      ),
-                                    ),
-                                  ],
+                              if (saveLeft > 0)
+                                ActionChip(
+                                  key: const Key('multi_deposit_preset_left'),
+                                  label: Text(
+                                    'Sisa target ${AppFormatters.rupiah(saveLeft)}',
+                                  ),
+                                  onPressed: () {
+                                    setState(() {
+                                      _totalDepositCtrl.text =
+                                          AppFormatters.number(saveLeft);
+                                      _distributeTotalToPockets(
+                                        saveLeft,
+                                        nominalSnapshots,
+                                      );
+                                    });
+                                  },
                                 ),
-                              ),
-                              const SizedBox(width: 8),
-                              SizedBox(
-                                width: 124,
-                                child: TextField(
-                                  key: Key(
-                                    'multi_deposit_field_${snapshots[i].portfolio.id}',
-                                  ),
-                                  controller:
-                                      _multiDepositCtrls[snapshots[i].portfolio.id],
-                                  keyboardType: TextInputType.number,
-                                  textAlign: TextAlign.right,
-                                  onChanged: (_) => setState(
-                                    () => _syncTotalFromPockets(snapshots),
-                                  ),
-                                  style: PlanoraTypography.nominalSmall(
-                                    color: tokens.inkPrimary,
-                                  ),
-                                  decoration: InputDecoration(
-                                    prefixText: 'Rp ',
-                                    isDense: true,
-                                    contentPadding: const EdgeInsets.symmetric(
-                                      horizontal: 10,
-                                      vertical: 10,
-                                    ),
-                                    border: OutlineInputBorder(
-                                      borderRadius: BorderRadius.circular(10),
-                                    ),
-                                  ),
+                              if (planFull > 0)
+                                ActionChip(
+                                  key: const Key('multi_deposit_preset_full'),
+                                  label: const Text('Penuh 1 bln'),
+                                  onPressed: () {
+                                    setState(() {
+                                      _totalDepositCtrl.text =
+                                          AppFormatters.number(planFull);
+                                      _distributeTotalToPockets(
+                                        planFull,
+                                        nominalSnapshots,
+                                      );
+                                    });
+                                  },
                                 ),
+                              ActionChip(
+                                key: const Key('multi_deposit_preset_1m'),
+                                label: const Text('Rp 1 jt'),
+                                onPressed: () {
+                                  setState(() {
+                                    _totalDepositCtrl.text =
+                                        AppFormatters.number(1000000);
+                                    _distributeTotalToPockets(
+                                      1000000,
+                                      nominalSnapshots,
+                                    );
+                                  });
+                                },
                               ),
                             ],
                           ),
+                        ],
+                      );
+                    },
+                  ),
+                  const SizedBox(height: PlanoraSpacing.sm),
+                  Text(
+                    'Pembagian per kantong (ketuk angka untuk ubah)',
+                    style: PlanoraTypography.caption(
+                      color: tokens.inkMuted,
+                      weight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: PlanoraSpacing.xs),
+                  PlanoraCard(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 6,
+                    ),
+                    child: Column(
+                      children: [
+                        for (var i = 0; i < nominalSnapshots.length; i++) ...[
+                          if (i > 0) const Divider(height: 1),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 8),
+                            child: Row(
+                              children: [
+                                PortfolioDot(
+                                  color: Color(
+                                    nominalSnapshots[i].portfolio.color,
+                                  ),
+                                  size: 10,
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        nominalSnapshots[i].portfolio.name,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: PlanoraTypography.cardTitle(
+                                          color: tokens.inkPrimary,
+                                        ),
+                                      ),
+                                      Text(
+                                        nominalSnapshots[i].hasStockComponent
+                                            ? 'Instrumen non-saham · saham dicatat per lot'
+                                            : 'Saldo ${AppFormatters.rupiah(nominalSnapshots[i].balance)}',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: PlanoraTypography.caption(
+                                          color: tokens.inkMuted,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                SizedBox(
+                                  width: 124,
+                                  child: TextField(
+                                    key: Key(
+                                      'multi_deposit_field_${nominalSnapshots[i].portfolio.id}',
+                                    ),
+                                    controller: _multiDepositCtrls[
+                                        nominalSnapshots[i].portfolio.id],
+                                    keyboardType: TextInputType.number,
+                                    textAlign: TextAlign.right,
+                                    onChanged: (_) => setState(
+                                      () => _syncTotalFromPockets(
+                                        nominalSnapshots,
+                                      ),
+                                    ),
+                                    style: PlanoraTypography.nominalSmall(
+                                      color: tokens.inkPrimary,
+                                    ),
+                                    decoration: InputDecoration(
+                                      prefixText: 'Rp ',
+                                      isDense: true,
+                                      contentPadding:
+                                          const EdgeInsets.symmetric(
+                                        horizontal: 10,
+                                        vertical: 10,
+                                      ),
+                                      border: OutlineInputBorder(
+                                        borderRadius: BorderRadius.circular(10),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: PlanoraSpacing.sm),
+                  Container(
+                    key: const Key('multi_deposit_total_preview'),
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: PlanoraColors.primary,
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          'Total Setoran',
+                          style: PlanoraTypography.body(
+                            color: PlanoraColors.balanceLabel,
+                            weight: FontWeight.w600,
+                          ),
+                        ),
+                        Text(
+                          AppFormatters.rupiah(multiTotal),
+                          style: PlanoraTypography.nominalMedium(
+                            color: Colors.white,
+                          ),
                         ),
                       ],
-                    ],
+                    ),
                   ),
-                ),
-                const SizedBox(height: PlanoraSpacing.sm),
-                Container(
-                  key: const Key('multi_deposit_total_preview'),
-                  padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(
-                    color: PlanoraColors.primary,
-                    borderRadius: BorderRadius.circular(16),
+                  const SizedBox(height: PlanoraSpacing.sm),
+                  _NoteAndDateRow(
+                    noteCtrl: _noteCtrl,
+                    selectedDate: _selectedDate,
+                    onPickDate: _pickDate,
+                    hintText: 'Catatan setoran (opsional)',
                   ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        'Total Setoran',
-                        style: PlanoraTypography.body(
-                          color: PlanoraColors.balanceLabel,
-                          weight: FontWeight.w600,
+                  if (_errorText != null) ...[
+                    const SizedBox(height: PlanoraSpacing.xs),
+                    Text(
+                      _errorText!,
+                      style: PlanoraTypography.caption(
+                        color: tokens.danger,
+                        weight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: PlanoraSpacing.md),
+                  SizedBox(
+                    height: 52,
+                    child: FilledButton(
+                      key: const Key('quick_record_save_button'),
+                      onPressed: _saving
+                          ? null
+                          : () => _saveMultiPocketDeposit(nominalSnapshots),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: PlanoraColors.greenBright,
+                        foregroundColor: Colors.white,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(15),
                         ),
                       ),
-                      Text(
-                        AppFormatters.rupiah(multiTotal),
-                        style: PlanoraTypography.nominalMedium(
-                          color: Colors.white,
-                        ),
+                      child: Text(
+                        _saving ? 'Menyimpan...' : 'Simpan Setoran',
                       ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: PlanoraSpacing.sm),
-                _NoteAndDateRow(
-                  noteCtrl: _noteCtrl,
-                  selectedDate: _selectedDate,
-                  onPickDate: _pickDate,
-                  hintText: 'Catatan setoran (opsional)',
-                ),
-                if (_errorText != null) ...[
-                  const SizedBox(height: PlanoraSpacing.xs),
-                  Text(
-                    _errorText!,
-                    style: PlanoraTypography.caption(
-                      color: tokens.danger,
-                      weight: FontWeight.w700,
                     ),
                   ),
                 ],
-                const SizedBox(height: PlanoraSpacing.md),
-                SizedBox(
-                  height: 52,
-                  child: FilledButton(
-                    key: const Key('quick_record_save_button'),
-                    onPressed: _saving
-                        ? null
-                        : () => _saveMultiPocketDeposit(snapshots),
-                    style: FilledButton.styleFrom(
-                      backgroundColor: PlanoraColors.greenBright,
-                      foregroundColor: Colors.white,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(15),
-                      ),
-                    ),
-                    child: Text(
-                      _saving ? 'Menyimpan...' : 'Simpan Setoran',
+                if (stockOnlySnapshots.isNotEmpty) ...[
+                  if (nominalSnapshots.isNotEmpty)
+                    const SizedBox(height: PlanoraSpacing.md),
+                  Text(
+                    'Kantong Saham (Catat per Lot)',
+                    style: PlanoraTypography.caption(
+                      color: tokens.inkMuted,
+                      weight: FontWeight.w700,
                     ),
                   ),
-                ),
+                  const SizedBox(height: PlanoraSpacing.xs),
+                  PlanoraCard(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 6,
+                    ),
+                    child: Column(
+                      children: [
+                        for (var i = 0; i < stockOnlySnapshots.length; i++) ...[
+                          if (i > 0) const Divider(height: 1),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 10),
+                            child: Row(
+                              children: [
+                                PortfolioDot(
+                                  color: Color(
+                                    stockOnlySnapshots[i].portfolio.color,
+                                  ),
+                                  size: 10,
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        stockOnlySnapshots[i].portfolio.name,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: PlanoraTypography.cardTitle(
+                                          color: tokens.inkPrimary,
+                                        ),
+                                      ),
+                                      Text(
+                                        'Saham langsung · 1 lot = 100 lembar',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: PlanoraTypography.caption(
+                                          color: tokens.inkMuted,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                FilledButton.tonal(
+                                  key: Key(
+                                    'multi_deposit_buy_stock_${stockOnlySnapshots[i].portfolio.id}',
+                                  ),
+                                  onPressed: stockOnlySnapshots[i]
+                                              .primaryStockComponent ==
+                                          null
+                                      ? null
+                                      : () => widget.onRequestBuyStock?.call(
+                                            stockOnlySnapshots[i]
+                                                .primaryStockComponent!
+                                                .id,
+                                          ),
+                                  style: FilledButton.styleFrom(
+                                    visualDensity: VisualDensity.compact,
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 12,
+                                      vertical: 8,
+                                    ),
+                                  ),
+                                  child: const Text('Beli Saham'),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ],
               ],
             ] else ...[
               // --- TAB 0 (BELANJA) & TAB 1 (MASUK) FORM ---

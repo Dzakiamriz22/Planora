@@ -144,6 +144,27 @@ class PortfolioSnapshot {
   DateTime? get targetDate => AppFormatters.parseIsoDate(portfolio.targetDate);
   bool get hasTarget =>
       portfolio.savedTarget != null && portfolio.savedTarget! > 0;
+
+  /// Komponen dengan mekanisme Saham langsung (berbasis lot bulat).
+  List<PortfolioComponent> get stockComponents => components
+      .where((c) => c.mechanism == StockLotCalc.mechanismLotBased)
+      .toList(growable: false);
+
+  /// Komponen non-saham (setoran nominal rupiah).
+  List<PortfolioComponent> get nonStockComponents => components
+      .where((c) => c.mechanism != StockLotCalc.mechanismLotBased)
+      .toList(growable: false);
+
+  /// True jika kantong memiliki minimal 1 komponen Saham langsung (lot).
+  bool get hasStockComponent => stockComponents.isNotEmpty;
+
+  /// True jika seluruh komponen kantong adalah Saham langsung (100% lot).
+  bool get isStockOnly =>
+      components.isNotEmpty && nonStockComponents.isEmpty;
+
+  /// Komponen Saham langsung utama (jika ada).
+  PortfolioComponent? get primaryStockComponent =>
+      stockComponents.isNotEmpty ? stockComponents.first : null;
 }
 
 final portfolioSnapshotsProvider = Provider<List<PortfolioSnapshot>>((ref) {
