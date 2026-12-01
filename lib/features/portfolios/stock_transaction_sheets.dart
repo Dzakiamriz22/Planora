@@ -81,6 +81,7 @@ class _BuyStockSheetState extends ConsumerState<BuyStockSheet> {
   late final TextEditingController _noteCtrl;
   late DateTime _selectedDate;
   bool _saving = false;
+  bool _typoConfirmed = false;
 
   bool get _isEdit => widget.existing != null;
   bool get _isLegacyConversion => widget.legacyOpeningLimit != null;
@@ -240,12 +241,14 @@ class _BuyStockSheetState extends ConsumerState<BuyStockSheet> {
         totalModal > 0 &&
         totalModal > widget.legacyOpeningLimit!;
 
+    final typoBlocked = hasTypoPriceDeviation && !_typoConfirmed;
     final canSave = !_saving &&
         tickerValid &&
         lotsErr == null &&
         priceValid &&
         dateErr == null &&
-        !legacyExceeded;
+        !legacyExceeded &&
+        !typoBlocked;
 
     final title = _isLegacyConversion
         ? 'Rinci Saldo Awal Menjadi Lot'
@@ -391,7 +394,7 @@ class _BuyStockSheetState extends ConsumerState<BuyStockSheet> {
               label: _isEdit && widget.existing!.side == StockLotCalc.sideSell
                   ? 'Harga jual per lembar'
                   : 'Harga beli per lembar',
-              onChanged: (_) => setState(() {}),
+              onChanged: (_) => setState(() => _typoConfirmed = false),
             ),
             if (priceErr != null) ...[
               const SizedBox(height: 4),
@@ -407,14 +410,55 @@ class _BuyStockSheetState extends ConsumerState<BuyStockSheet> {
               const SizedBox(height: 8),
               PlanoraNoteBox(
                 isWarning: true,
-                child: Text(
-                  'Penjaga salah ketik: harga ${AppFormatters.rupiah(parsedPrice)} berbeda ≥50% dari harga beli rata-rata ${StockLotCalc.formatAveragePrice(existingAvgPrice)}. Pastikan nominal sudah benar.',
+                child: Column(
                   key: const Key('stock_typo_guard_warning'),
-                  style: AppTheme.manrope(
-                    size: 12,
-                    weight: FontWeight.w700,
-                    color: PlanoraColors.danger,
-                  ),
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Penjaga salah ketik: harga ${AppFormatters.rupiah(parsedPrice)} berbeda ≥50% dari harga beli rata-rata ${StockLotCalc.formatAveragePrice(existingAvgPrice)}. Yakin tidak salah ketik nol?',
+                      style: AppTheme.manrope(
+                        size: 12,
+                        weight: FontWeight.w700,
+                        color: PlanoraColors.danger,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton(
+                            key: const Key('stock_typo_fix_button'),
+                            onPressed: () {
+                              setState(() {
+                                _priceCtrl.text = AppFormatters.number(
+                                  existingAvgPrice.round(),
+                                );
+                                _typoConfirmed = false;
+                              });
+                            },
+                            child: const Text('Perbaiki'),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: FilledButton(
+                            key: const Key('stock_typo_confirm_button'),
+                            style: FilledButton.styleFrom(
+                              backgroundColor: PlanoraColors.danger,
+                              foregroundColor: Colors.white,
+                            ),
+                            onPressed: () =>
+                                setState(() => _typoConfirmed = true),
+                            child: Text(
+                              _typoConfirmed
+                                  ? 'Sudah Benar ✓'
+                                  : 'Ya, Sudah Benar',
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
                 ),
               ),
             ],
@@ -523,6 +567,7 @@ class _SellStockSheetState extends ConsumerState<SellStockSheet> {
   late final TextEditingController _noteCtrl;
   late DateTime _selectedDate;
   bool _saving = false;
+  bool _typoConfirmed = false;
 
   @override
   void initState() {
@@ -635,8 +680,12 @@ class _SellStockSheetState extends ConsumerState<SellStockSheet> {
           )
         : null;
 
-    final canSave =
-        !_saving && lotErr == null && priceValid && dateErr == null;
+    final typoBlocked = hasTypoPriceDeviation && !_typoConfirmed;
+    final canSave = !_saving &&
+        lotErr == null &&
+        priceValid &&
+        dateErr == null &&
+        !typoBlocked;
 
     return Padding(
       padding: EdgeInsets.fromLTRB(20, 20, 20, 20 + bottomInset),
@@ -735,14 +784,55 @@ class _SellStockSheetState extends ConsumerState<SellStockSheet> {
               const SizedBox(height: 8),
               PlanoraNoteBox(
                 isWarning: true,
-                child: Text(
-                  'Penjaga salah ketik: harga ${AppFormatters.rupiah(parsedPrice)} berbeda ≥50% dari harga beli rata-rata ${StockLotCalc.formatAveragePrice(existingAvgPrice)}. Pastikan nominal sudah benar.',
+                child: Column(
                   key: const Key('stock_typo_guard_warning'),
-                  style: AppTheme.manrope(
-                    size: 12,
-                    weight: FontWeight.w700,
-                    color: PlanoraColors.danger,
-                  ),
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Penjaga salah ketik: harga ${AppFormatters.rupiah(parsedPrice)} berbeda ≥50% dari harga beli rata-rata ${StockLotCalc.formatAveragePrice(existingAvgPrice)}. Yakin tidak salah ketik nol?',
+                      style: AppTheme.manrope(
+                        size: 12,
+                        weight: FontWeight.w700,
+                        color: PlanoraColors.danger,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton(
+                            key: const Key('stock_typo_fix_button'),
+                            onPressed: () {
+                              setState(() {
+                                _priceCtrl.text = AppFormatters.number(
+                                  existingAvgPrice.round(),
+                                );
+                                _typoConfirmed = false;
+                              });
+                            },
+                            child: const Text('Perbaiki'),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: FilledButton(
+                            key: const Key('stock_typo_confirm_button'),
+                            style: FilledButton.styleFrom(
+                              backgroundColor: PlanoraColors.danger,
+                              foregroundColor: Colors.white,
+                            ),
+                            onPressed: () =>
+                                setState(() => _typoConfirmed = true),
+                            child: Text(
+                              _typoConfirmed
+                                  ? 'Sudah Benar ✓'
+                                  : 'Ya, Sudah Benar',
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
                 ),
               ),
             ],

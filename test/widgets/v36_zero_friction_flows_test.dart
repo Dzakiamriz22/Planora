@@ -164,13 +164,20 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // 1. Mode Setor Semua Kantong: kedua input tampil dengan total Rp 1.500.000
+      // 1. Mode Setor Semua Kantong: input Total + preset Rp 1 jt + kedua input kantong tampil
       await tester.tap(find.text('Setor Semua'));
       await tester.pumpAndSettle();
 
+      expect(find.byKey(const Key('multi_deposit_total_field')), findsOneWidget);
+      expect(find.byKey(const Key('multi_deposit_preset_1m')), findsOneWidget);
       expect(find.byKey(Key('multi_deposit_field_$p1')), findsOneWidget);
       expect(find.byKey(Key('multi_deposit_field_$p2')), findsOneWidget);
       expect(find.text('Rp 1.500.000'), findsOneWidget);
+
+      // Ketuk preset Rp 1 jt -> total otomatis berubah jadi Rp 1.000.000
+      await tester.tap(find.byKey(const Key('multi_deposit_preset_1m')));
+      await tester.pumpAndSettle();
+      expect(find.text('Rp 1.000.000'), findsOneWidget);
 
       await tester.tap(find.byKey(const Key('quick_record_close_button')));
       await tester.pumpAndSettle();
@@ -343,9 +350,25 @@ void main() {
 
       expect(find.byKey(const Key('stock_typo_guard_warning')), findsOneWidget);
       expect(find.textContaining('Penjaga salah ketik'), findsOneWidget);
+      // Tombol Simpan ditahan sebelum konfirmasi "Ya, Sudah Benar"
+      final saveBtnBefore = tester.widget<FilledButton>(
+        find.byKey(const Key('stock_save_button')),
+      );
+      expect(saveBtnBefore.onPressed, isNull);
 
-      // Ubah ke harga wajar 10.500 -> peringatan hilang
-      await tester.enterText(find.byKey(const Key('stock_price_field')), '10500');
+      // Ketuk "Ya, Sudah Benar" -> tombol Simpan aktif kembali
+      await tester.ensureVisible(
+        find.byKey(const Key('stock_typo_confirm_button')),
+      );
+      await tester.tap(find.byKey(const Key('stock_typo_confirm_button')));
+      await tester.pumpAndSettle();
+      final saveBtnAfter = tester.widget<FilledButton>(
+        find.byKey(const Key('stock_save_button')),
+      );
+      expect(saveBtnAfter.onPressed, isNotNull);
+
+      // Ketuk "Perbaiki" -> harga kembali ke 10.000 & peringatan hilang
+      await tester.tap(find.byKey(const Key('stock_typo_fix_button')));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('stock_typo_guard_warning')), findsNothing);
 
