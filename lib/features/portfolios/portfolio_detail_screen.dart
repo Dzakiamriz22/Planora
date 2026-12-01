@@ -19,6 +19,7 @@ import 'package:planora/features/home/home_screen.dart'
 import 'package:planora/features/portfolios/contribution_sheet.dart';
 import 'package:planora/features/portfolios/stock_transaction_sheets.dart';
 import 'package:planora/features/shared/planora_providers.dart';
+import 'package:planora/features/shared/quick_record_sheet.dart';
 import 'package:planora/widgets/planora_charts.dart';
 import 'package:planora/widgets/planora_design_system.dart';
 import 'package:planora/widgets/planora_widgets.dart';
@@ -1593,14 +1594,13 @@ class _PortfolioDetailScreenState extends ConsumerState<PortfolioDetailScreen> {
               ),
               child: PlanoraPrimaryButton(
                 key: const Key('portfolio_detail_primary_deposit_button'),
-                label: 'Catat Setoran',
+                label: 'Setor ke Kantong Ini',
                 icon: Icons.add_rounded,
-                onPressed: () => showContributionSheet(
+                onPressed: () => showQuickRecordSheet(
                   context,
                   ref: ref,
-                  portfolioId: p.id,
-                  portfolioName: p.name,
-                  suggestedAmount: p.monthlyPlan,
+                  initialTab: 2,
+                  fixedPortfolioId: p.id,
                 ),
               ),
             ),

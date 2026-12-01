@@ -6,6 +6,14 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/), dan p
 
 ## [Unreleased]
 
+### Added
+- **Alur Catat Cepat ≤ 5 Detik & Zero-Friction Flows (PR 3):**
+  - **Catat Cepat 1-Ketuk + Undo:** 4 chip cepat (*Bensin 50 rb*, *Makan 25 rb*, *Kopi 18 rb*, *Parkir 5 rb*) di tab *Belanja* beserta SnackBar tombol **Batalkan** (Undo) dan deteksi kategori otomatis lokal dari teks catatan.
+  - **Setor 1 Kantong vs Semua Kantong:** dari Beranda/`+`, tab *Nabung* menampilkan setor sekaligus ke semua kantong dengan nominal tiap baris bebas diedit & pratinjau total langsung; dari Detail Kantong, tombol *Setor ke Kantong Ini* membuka mode khusus 1 kantong dengan chip nominal cepat (*Rp 100 rb*, *Rp 250 rb*, *Rp 500 rb*, *Sesuai jatah*).
+  - **Filter 1-Ketuk Transaksi:** filter *Semua | Belanja | Uang Masuk* beserta ringkasan jumlah & total hasil filter di `CashFlowScreen`.
+  - **Bagi Gaji Langsung:** menampilkan hitungan `Gaji − Nabung = Sisa buat kebutuhan harian` di `PlanFormScreen`.
+  - **Penjaga Salah Ketik Saham:** peringatan otomatis di form beli saham jika harga per lembar menyimpang `≥ 50%` dari harga beli rata-rata posisi yang sudah ada.
+
 ### Changed
 - **Navigasi 4 Tab + Tombol `+` Tengah, Gaya Fintech & Bahasa Sehari-hari (PR 2):**
   - Merombak `PlanoraBottomNavBar` dan `StatefulShellRoute` di `lib/app.dart` menjadi **4 tab (`Beranda | Tabungan | Transaksi | Profil`) + tombol `+` tengah (`50x50dp`, `#0E5F43`)** yang langsung membuka lembar **Catat Cepat 3-tab** (`Belanja | Masuk | Nabung`) di `lib/features/shared/quick_record_sheet.dart` tanpa menu perantara.
