@@ -55,7 +55,7 @@ class PlanoraTypography {
 
   /// Judul AppBar: 17px extrabold (Bab 5.2).
   static TextStyle appBarTitle({Color? color}) => TextStyle(
-        fontFamily: 'Sora',
+        fontFamily: 'PlusJakartaSans',
         fontSize: 17,
         fontWeight: FontWeight.w800,
         color: color,
@@ -64,7 +64,7 @@ class PlanoraTypography {
 
   /// Nominal utama (kartu hero saldo): jelas lebih besar dari judul layar.
   static TextStyle nominalHero({Color? color}) => TextStyle(
-        fontFamily: 'Sora',
+        fontFamily: 'PlusJakartaSans',
         fontSize: 26,
         fontWeight: FontWeight.w800,
         color: color,
@@ -74,7 +74,7 @@ class PlanoraTypography {
 
   /// Nominal besar di kartu ringkasan atau detail.
   static TextStyle nominalLarge({Color? color}) => TextStyle(
-        fontFamily: 'Sora',
+        fontFamily: 'PlusJakartaSans',
         fontSize: 20,
         fontWeight: FontWeight.w700,
         color: color,
@@ -84,7 +84,7 @@ class PlanoraTypography {
 
   /// Nominal menengah di baris utama / kartu daftar.
   static TextStyle nominalMedium({Color? color}) => TextStyle(
-        fontFamily: 'Manrope',
+        fontFamily: 'PlusJakartaSans',
         fontSize: 15,
         fontWeight: FontWeight.w800,
         color: color,
@@ -93,7 +93,7 @@ class PlanoraTypography {
 
   /// Nominal kecil di baris key-value / sub-detail.
   static TextStyle nominalSmall({Color? color}) => TextStyle(
-        fontFamily: 'Manrope',
+        fontFamily: 'PlusJakartaSans',
         fontSize: 13,
         fontWeight: FontWeight.w700,
         color: color,
@@ -102,7 +102,7 @@ class PlanoraTypography {
 
   /// Judul seksi di dalam layar.
   static TextStyle sectionTitle({Color? color}) => TextStyle(
-        fontFamily: 'Manrope',
+        fontFamily: 'PlusJakartaSans',
         fontSize: 15,
         fontWeight: FontWeight.w700,
         color: color,
@@ -110,7 +110,7 @@ class PlanoraTypography {
 
   /// Judul kartu / item daftar.
   static TextStyle cardTitle({Color? color}) => TextStyle(
-        fontFamily: 'Manrope',
+        fontFamily: 'PlusJakartaSans',
         fontSize: 14,
         fontWeight: FontWeight.w700,
         color: color,
@@ -119,7 +119,7 @@ class PlanoraTypography {
   /// Teks isi standar.
   static TextStyle body({Color? color, FontWeight weight = FontWeight.w500}) =>
       TextStyle(
-        fontFamily: 'Manrope',
+        fontFamily: 'PlusJakartaSans',
         fontSize: 13,
         fontWeight: weight,
         color: color,
@@ -129,7 +129,7 @@ class PlanoraTypography {
   /// Keterangan pendukung / helper text.
   static TextStyle caption({Color? color, FontWeight weight = FontWeight.w500}) =>
       TextStyle(
-        fontFamily: 'Manrope',
+        fontFamily: 'PlusJakartaSans',
         fontSize: 11.5,
         fontWeight: weight,
         color: color,
@@ -138,7 +138,7 @@ class PlanoraTypography {
 
   /// Label kecil huruf kapital: 10.5px bold (Bab 5.2).
   static TextStyle microLabel({Color? color}) => TextStyle(
-        fontFamily: 'Manrope',
+        fontFamily: 'PlusJakartaSans',
         fontSize: 10.5,
         fontWeight: FontWeight.w700,
         color: color,
@@ -147,7 +147,7 @@ class PlanoraTypography {
 
   /// Label chip / pill: 10.5px bold (Bab 5.2).
   static TextStyle chipLabel({Color? color}) => TextStyle(
-        fontFamily: 'Manrope',
+        fontFamily: 'PlusJakartaSans',
         fontSize: 10.5,
         fontWeight: FontWeight.w700,
         color: color,
@@ -155,7 +155,7 @@ class PlanoraTypography {
 
   /// Label tab navigasi bawah: 10.5px bold (Bab 5.2).
   static TextStyle tabLabel({Color? color}) => TextStyle(
-        fontFamily: 'Manrope',
+        fontFamily: 'PlusJakartaSans',
         fontSize: 10.5,
         fontWeight: FontWeight.w700,
         color: color,

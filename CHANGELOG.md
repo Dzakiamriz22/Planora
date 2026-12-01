@@ -6,6 +6,12 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/), dan p
 
 ## [Unreleased]
 
+### Changed
+- **Logo Monogram, Splash Screen & Font Plus Jakarta Sans Offline (PR 1):**
+  - Memperbarui logo monogram **Tangga Tujuan** (`PlanoraLogo`, `assets/logo/planora_logo.svg`, `assets/logo/planora_mono.svg`) menjadi 3 anak tangga lengkung halus (`#C98A1B`, `#E6AE43`, `#34D399` di latar gelap / `#0E5F43` di latar terang).
+  - Merombak `SplashScreen` dengan latar `#0B4A34`, animasi meluncur bertahap ~1,9 detik (`Cubic(0.22, 1.0, 0.36, 1.0)`), tombol **Lewati** (`>= 48x48dp`), dan dukungan penuh `disableAnimations` (*Reduced Motion*).
+  - Menambahkan aset font lokal `Plus Jakarta Sans` (`400/500/600/700/800`) secara 100% offline dan menyelaraskan `AppTheme` serta `PlanoraTypography`.
+
 ## [3.5.1] - 2026-12-01
 
 - **Versi aplikasi:** `3.5.1+9`

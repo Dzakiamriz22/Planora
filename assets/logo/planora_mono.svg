@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="Planora mono">
-  <path d="M30 86 H47 V69 H64 V52 H81" fill="none" stroke="#132A20" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
-  <circle cx="88" cy="45" r="6" fill="#132A20"/>
-  <path d="M30 100 H90" stroke="#132A20" stroke-width="6" stroke-linecap="round"/>
+<svg width="64" height="64" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <path d="M12 45C12 41.6863 14.6863 39 18 39H24V46C24 49.3137 21.3137 52 18 52H12V45Z" fill="#0B4A34"/>
+  <path d="M26 32C26 28.6863 28.6863 26 32 26H38V46C38 49.3137 35.3137 52 32 52H26V32Z" fill="#0B4A34"/>
+  <path d="M40 18C40 14.6863 42.6863 12 46 12H52V46C52 49.3137 49.3137 52 46 52H40V18Z" fill="#0B4A34"/>
 </svg>
