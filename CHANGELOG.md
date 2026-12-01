@@ -6,6 +6,11 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/), dan p
 
 ## [Unreleased]
 
+## [3.5.1] - 2026-12-01
+
+- **Versi aplikasi:** `3.5.1+9`
+- **Skema DB:** `7` (tidak berubah dari `v3.5.0`)
+
 ### Changed
 - **Pemindahan Komposisi Semua Porto ke Halaman Tujuan:** menampilkan kembali kartu `GlobalCompositionCard` (**Komposisi Semua Porto**) di `PortfoliosScreen` (di bawah daftar tujuan, lengkap dengan dukungan Mode Privasi & Mode Gelap) agar fitur agregasi instrumen global tetap mudah diakses setelah Beranda disederhanakan.
 - **Redesign Beranda Minimalis 1-Pandangan & Label Navigasi Bahasa Awam:**
