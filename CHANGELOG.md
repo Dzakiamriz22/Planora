@@ -6,6 +6,11 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/), dan p
 
 ## [Unreleased]
 
+## [3.6.0] - 2026-12-01
+
+- **Versi aplikasi:** `3.6.0+10`
+- **Skema DB:** `7` (tidak berubah dari `v3.5.1`)
+
 ### Added
 - **Alur Catat Cepat ≤ 5 Detik & Zero-Friction Flows (PR 3):**
   - **Catat Cepat 1-Ketuk + Undo:** 4 chip cepat (*Bensin 50 rb*, *Makan 25 rb*, *Kopi 18 rb*, *Parkir 5 rb*) di tab *Belanja* beserta SnackBar tombol **Batalkan** (Undo) dan deteksi kategori otomatis lokal dari teks catatan.
