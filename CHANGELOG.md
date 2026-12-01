@@ -6,6 +6,14 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/), dan p
 
 ## [Unreleased]
 
+## [3.6.1] - 2026-12-01
+
+- **Versi aplikasi:** `3.6.1+11`
+- **Skema DB:** `7` (tidak berubah)
+
+### Fixed
+- **Ikon Aplikasi Android (`ic_launcher`):** memperbarui `drawable/ic_launcher_foreground.xml` (adaptive icon) dan seluruh 5 kepadatan `mipmap-*/ic_launcher.png` (`mdpi` s.d. `xxxhdpi`) agar menggunakan logo monogram baru **Tangga Tujuan** 3 tangga lengkung halus (`#C98A1B`, `#E6AE43`, `#34D399` di latar `#0B4A34`).
+
 ## [3.6.0] - 2026-12-01
 
 - **Versi aplikasi:** `3.6.0+10`
