@@ -6,6 +6,7 @@ import 'package:planora/core/constants/portfolio_palette.dart';
 import 'package:planora/core/format/formatters.dart';
 import 'package:planora/core/theme/planora_tokens.dart';
 import 'package:planora/data/repositories/portfolio_repository.dart';
+import 'package:planora/features/home/global_composition_card.dart';
 import 'package:planora/features/home/home_screen.dart'
     show kPlanoraProjectionAssumptionText;
 import 'package:planora/features/shared/planora_providers.dart';
@@ -36,8 +37,9 @@ class _PortfoliosScreenState extends ConsumerState<PortfoliosScreen> {
   @override
   Widget build(BuildContext context) {
     final portfoliosAsync = ref.watch(portfoliosStreamProvider);
-    ref.watch(hideAmountsProvider);
+    final hideAmounts = ref.watch(hideAmountsProvider);
     final snapshots = ref.watch(portfolioSnapshotsProvider);
+    final globalComposition = ref.watch(globalCompositionProvider);
     final tokens = context.planoraColors;
     final hasAnyTargeted = snapshots.any(
       (s) => s.hasTarget && s.portfolio.category != 'no_target',
@@ -172,16 +174,20 @@ class _PortfoliosScreenState extends ConsumerState<PortfoliosScreen> {
                                 ),
                               ],
                             )
-                          : ListView.separated(
+                          : ListView(
                               padding:
                                   const EdgeInsets.fromLTRB(16, 4, 16, 28),
-                              itemCount:
-                                  snapshots.length + (hasAnyTargeted ? 1 : 0),
-                              separatorBuilder: (_, _) =>
-                                  const SizedBox(height: PlanoraSpacing.itemGap),
-                              itemBuilder: (context, index) {
-                                if (index == snapshots.length) {
-                                  return Padding(
+                              children: [
+                                for (var i = 0; i < snapshots.length; i++) ...[
+                                  if (i > 0)
+                                    const SizedBox(
+                                      height: PlanoraSpacing.itemGap,
+                                    ),
+                                  _PortfolioCard(snapshot: snapshots[i]),
+                                ],
+                                if (hasAnyTargeted) ...[
+                                  const SizedBox(height: PlanoraSpacing.xs),
+                                  Padding(
                                     padding: const EdgeInsets.only(top: 4),
                                     child: Text(
                                       kPlanoraProjectionAssumptionText,
@@ -192,12 +198,16 @@ class _PortfoliosScreenState extends ConsumerState<PortfoliosScreen> {
                                         color: tokens.inkMuted,
                                       ),
                                     ),
-                                  );
-                                }
-                                return _PortfolioCard(
-                                  snapshot: snapshots[index],
-                                );
-                              },
+                                  ),
+                                ],
+                                const SizedBox(height: PlanoraSpacing.md),
+                                GlobalCompositionCard(
+                                  composition: globalComposition,
+                                  hideAmounts: hideAmounts,
+                                  onTapPortfolio: (pid) =>
+                                      context.push('/portfolios/$pid'),
+                                ),
+                              ],
                             ),
                 ),
               ],
